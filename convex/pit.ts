@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { metricsRecord } from "./schema";
 import { requireUser } from "./users";
 
 export const getReport = query({
@@ -8,7 +9,7 @@ export const getReport = query({
     await requireUser(ctx);
     const pit = await ctx.db
       .query("pitReports")
-      .withIndex("by_event_team", (q) =>
+      .withIndex("by_eventId_and_teamNumber", (q) =>
         q.eq("eventId", args.eventId).eq("teamNumber", args.teamNumber),
       )
       .first();
@@ -34,27 +35,7 @@ export const submitReport = mutation({
   args: {
     eventId: v.id("events"),
     teamNumber: v.number(),
-    drivetrain: v.union(
-      v.literal("swerve"),
-      v.literal("tank"),
-      v.literal("other"),
-    ),
-    fuelCapacity: v.number(),
-    intake: v.union(
-      v.literal("ground"),
-      v.literal("human"),
-      v.literal("both"),
-      v.literal("none"),
-    ),
-    scoringStyle: v.union(
-      v.literal("dumper"),
-      v.literal("shooter"),
-      v.literal("both"),
-      v.literal("none"),
-    ),
-    canClimbL1: v.boolean(),
-    autoFuelClaimed: v.number(),
-    autoClimbClaimed: v.boolean(),
+    answers: metricsRecord,
     photoStorageId: v.optional(v.id("_storage")),
     notes: v.string(),
   },
@@ -63,7 +44,7 @@ export const submitReport = mutation({
     const { eventId, teamNumber, ...fields } = args;
     const existing = await ctx.db
       .query("pitReports")
-      .withIndex("by_event_team", (q) =>
+      .withIndex("by_eventId_and_teamNumber", (q) =>
         q.eq("eventId", eventId).eq("teamNumber", teamNumber),
       )
       .first();
@@ -72,18 +53,21 @@ export const submitReport = mutation({
         eventId,
         teamNumber,
         scoutId: user._id,
-        ...fields,
+        answers: fields.answers,
         photoStorageId: fields.photoStorageId,
+        notes: fields.notes,
         updatedAt: Date.now(),
       });
     } else {
       await ctx.db.patch(existing._id, {
         scoutId: user._id,
-        ...fields,
-        // Keep the old photo if the new submission doesn't replace it.
+        answers: fields.answers,
+        // Keep the existing photo when a subsequent edit does not replace it.
         photoStorageId: fields.photoStorageId ?? existing.photoStorageId,
+        notes: fields.notes,
         updatedAt: Date.now(),
       });
     }
+    return null;
   },
 });

@@ -1,6 +1,11 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
-import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import {
+  mutation,
+  query,
+  type MutationCtx,
+  type QueryCtx,
+} from "./_generated/server";
 
 export async function requireUser(ctx: QueryCtx | MutationCtx) {
   const userId = await getAuthUserId(ctx);
@@ -25,6 +30,17 @@ export const currentUser = query({
   },
 });
 
+export const authConfig = query({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) return null;
+    const user = await ctx.db.get(userId);
+    if (user === null || user.role !== "admin") return null;
+    return { inviteCodeConfigured: Boolean(process.env.TEAM_INVITE_CODE) };
+  },
+});
+
 // Called by the client after sign-in. First user ever becomes admin,
 // everyone else defaults to scout.
 export const ensureRole = mutation({
@@ -46,7 +62,7 @@ export const listUsers = query({
   args: {},
   handler: async (ctx) => {
     await requireAdmin(ctx);
-    const users = await ctx.db.query("users").collect();
+    const users = await ctx.db.query("users").take(200);
     return users.map((u) => ({
       _id: u._id,
       name: u.name,
@@ -67,5 +83,6 @@ export const setRole = mutation({
       throw new Error("Cannot demote yourself");
     }
     await ctx.db.patch(args.userId, { role: args.role });
+    return null;
   },
 });

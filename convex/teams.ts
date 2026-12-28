@@ -1,73 +1,37 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { query, type QueryCtx } from "./_generated/server";
+import { computeTeamStats } from "./lib/analytics";
 import { requireUser } from "./users";
 
-export function computeStats(reports: Doc<"matchReports">[]) {
-  const submitted = reports.filter((r) => r.status === "submitted");
-  const n = submitted.length;
-  if (n === 0) {
-    return {
-      reportCount: 0,
-      avgAutoFuel: null,
-      avgTeleopFuel: null,
-      avgTotalFuel: null,
-      avgWastedFuel: null,
-      avgDriverRating: null,
-      avgDefenseRating: null,
-      autoClimbSuccessRate: null,
-    };
-  }
-  const avg = (f: (r: Doc<"matchReports">) => number) =>
-    Math.round((submitted.reduce((s, r) => s + f(r), 0) / n) * 10) / 10;
-
-  const defenseReports = submitted.filter(
-    (r) => r.playedDefense && r.defenseRating !== undefined,
-  );
-
-  return {
-    reportCount: n,
-    avgAutoFuel: avg((r) => r.autoFuel),
-    avgTeleopFuel: avg((r) => r.teleopFuel),
-    avgTotalFuel: avg((r) => r.autoFuel + r.teleopFuel),
-    avgWastedFuel: avg((r) => r.teleopWastedFuel),
-    avgDriverRating: avg((r) => r.driverRating),
-    avgDefenseRating:
-      defenseReports.length > 0
-        ? Math.round(
-            (defenseReports.reduce((s, r) => s + (r.defenseRating ?? 0), 0) /
-              defenseReports.length) *
-              10,
-          ) / 10
-        : null,
-    // Auto L1 (15 pts) is the only climb worth scouting in our meta.
-    autoClimbSuccessRate:
-      Math.round(
-        (submitted.filter((r) => r.autoClimb === "success").length / n) * 100,
-      ) / 100,
-  };
-}
-
-async function reportsForTeam(
-  ctx: QueryCtx,
-  eventId: Id<"events">,
+function tierOf(
+  primary: Doc<"pickLists"> | null,
   teamNumber: number,
-) {
-  return await ctx.db
-    .query("matchReports")
-    .withIndex("by_event_team", (q) =>
-      q.eq("eventId", eventId).eq("teamNumber", teamNumber),
-    )
-    .collect();
+): string | null {
+  if (primary === null) return null;
+  if (primary.t1.includes(teamNumber)) return "Tier 1";
+  if (primary.t2.includes(teamNumber)) return "Tier 2";
+  if (primary.t3.includes(teamNumber)) return "Tier 3";
+  if (primary.dnp.includes(teamNumber)) return "DNP";
+  return null;
 }
 
-async function reportsByTeam(ctx: QueryCtx, eventId: Id<"events">) {
-  const all = await ctx.db
-    .query("matchReports")
-    .withIndex("by_event_team", (q) => q.eq("eventId", eventId))
-    .collect();
+async function resolveUserNames(
+  ctx: QueryCtx,
+  userIds: Iterable<Id<"users">>,
+): Promise<Map<Id<"users">, string>> {
+  const names = new Map<Id<"users">, string>();
+  for (const userId of userIds) {
+    if (names.has(userId)) continue;
+    const user = await ctx.db.get(userId);
+    names.set(userId, user?.name ?? user?.email ?? "unknown");
+  }
+  return names;
+}
+
+function groupReportsByTeam(reports: Doc<"matchReports">[]) {
   const byTeam = new Map<number, Doc<"matchReports">[]>();
-  for (const r of all) {
+  for (const r of reports) {
     const list = byTeam.get(r.teamNumber) ?? [];
     list.push(r);
     byTeam.set(r.teamNumber, list);
@@ -81,39 +45,44 @@ export const listWithStats = query({
     await requireUser(ctx);
     const teams = await ctx.db
       .query("teams")
-      .withIndex("by_event", (q) => q.eq("eventId", args.eventId))
-      .collect();
+      .withIndex("by_eventId", (q) => q.eq("eventId", args.eventId))
+      .take(200);
 
     const pitReports = await ctx.db
       .query("pitReports")
-      .withIndex("by_event_team", (q) => q.eq("eventId", args.eventId))
-      .collect();
-    const pitByTeam = new Set(pitReports.map((p) => p.teamNumber));
+      .withIndex("by_eventId_and_teamNumber", (q) =>
+        q.eq("eventId", args.eventId),
+      )
+      .take(200);
+    const pitByTeam = new Map(pitReports.map((p) => [p.teamNumber, p]));
 
     const primary = await ctx.db
       .query("pickLists")
-      .withIndex("by_event_primary", (q) =>
+      .withIndex("by_eventId_and_isPrimary", (q) =>
         q.eq("eventId", args.eventId).eq("isPrimary", true),
       )
       .first();
-    const tierOf = (teamNumber: number): string | null => {
-      if (!primary) return null;
-      if (primary.t1.includes(teamNumber)) return "Tier 1";
-      if (primary.t2.includes(teamNumber)) return "Tier 2";
-      if (primary.t3.includes(teamNumber)) return "Tier 3";
-      if (primary.dnp.includes(teamNumber)) return "DNP";
-      return null;
-    };
 
-    const byTeam = await reportsByTeam(ctx, args.eventId);
+    const allReports = await ctx.db
+      .query("matchReports")
+      .withIndex("by_eventId_and_teamNumber", (q) =>
+        q.eq("eventId", args.eventId),
+      )
+      .take(2000);
+    const byTeam = groupReportsByTeam(allReports);
+
     return teams
       .sort((a, b) => a.number - b.number)
-      .map((team) => ({
-        ...team,
-        pitScouted: pitByTeam.has(team.number),
-        tier: tierOf(team.number),
-        stats: computeStats(byTeam.get(team.number) ?? []),
-      }));
+      .map((team) => {
+        const pit = pitByTeam.get(team.number) ?? null;
+        return {
+          ...team,
+          pitScouted: pit !== null,
+          pitAnswers: pit?.answers ?? null,
+          tier: tierOf(primary, team.number),
+          stats: computeTeamStats(byTeam.get(team.number) ?? []),
+        };
+      });
   },
 });
 
@@ -123,7 +92,7 @@ export const teamDetail = query({
     await requireUser(ctx);
     const team = await ctx.db
       .query("teams")
-      .withIndex("by_event_number", (q) =>
+      .withIndex("by_eventId_and_number", (q) =>
         q.eq("eventId", args.eventId).eq("number", args.teamNumber),
       )
       .first();
@@ -131,22 +100,39 @@ export const teamDetail = query({
 
     const pit = await ctx.db
       .query("pitReports")
-      .withIndex("by_event_team", (q) =>
+      .withIndex("by_eventId_and_teamNumber", (q) =>
         q.eq("eventId", args.eventId).eq("teamNumber", args.teamNumber),
       )
       .first();
 
     const reports = (
-      await reportsForTeam(ctx, args.eventId, args.teamNumber)
+      await ctx.db
+        .query("matchReports")
+        .withIndex("by_eventId_and_teamNumber", (q) =>
+          q.eq("eventId", args.eventId).eq("teamNumber", args.teamNumber),
+        )
+        .take(200)
     ).filter((r) => r.status === "submitted");
 
-    const scoutNames = new Map<string, string>();
-    for (const r of reports) {
-      if (!scoutNames.has(r.scoutId)) {
-        const scout = await ctx.db.get(r.scoutId);
-        scoutNames.set(r.scoutId, scout?.name ?? scout?.email ?? "unknown");
-      }
-    }
+    const allSuperNotes = await ctx.db
+      .query("superNotes")
+      .withIndex("by_eventId", (q) => q.eq("eventId", args.eventId))
+      .take(500);
+    const superNotes = allSuperNotes.filter((n) =>
+      n.focusTeams.includes(args.teamNumber),
+    );
+
+    const primary = await ctx.db
+      .query("pickLists")
+      .withIndex("by_eventId_and_isPrimary", (q) =>
+        q.eq("eventId", args.eventId).eq("isPrimary", true),
+      )
+      .first();
+
+    const names = await resolveUserNames(ctx, [
+      ...reports.map((r) => r.scoutId),
+      ...superNotes.map((n) => n.authorId),
+    ]);
 
     return {
       team,
@@ -159,9 +145,80 @@ export const teamDetail = query({
           }
         : null,
       reports: reports
-        .sort((a, b) => a.matchNumber - b.matchNumber)
-        .map((r) => ({ ...r, scoutName: scoutNames.get(r.scoutId) })),
-      stats: computeStats(reports),
+        .sort((a, b) => a.sortOrder - b.sortOrder || a.updatedAt - b.updatedAt)
+        .map((r) => ({ ...r, scoutName: names.get(r.scoutId) ?? "unknown" })),
+      superNotes: superNotes
+        .sort((a, b) => b.updatedAt - a.updatedAt)
+        .map((n) => ({ ...n, authorName: names.get(n.authorId) ?? "unknown" })),
+      stats: computeTeamStats(reports),
+      tier: tierOf(primary, args.teamNumber),
+    };
+  },
+});
+
+export const exportEventData = query({
+  args: { eventId: v.id("events") },
+  handler: async (ctx, args) => {
+    await requireUser(ctx);
+    const event = await ctx.db.get(args.eventId);
+    if (event === null) return null;
+
+    const teams = await ctx.db
+      .query("teams")
+      .withIndex("by_eventId", (q) => q.eq("eventId", args.eventId))
+      .take(200);
+    const pitReports = await ctx.db
+      .query("pitReports")
+      .withIndex("by_eventId_and_teamNumber", (q) =>
+        q.eq("eventId", args.eventId),
+      )
+      .take(200);
+    const matchReports = (
+      await ctx.db
+        .query("matchReports")
+        .withIndex("by_eventId_and_teamNumber", (q) =>
+          q.eq("eventId", args.eventId),
+        )
+        .take(2000)
+    ).filter((r) => r.status === "submitted");
+    const superNotes = await ctx.db
+      .query("superNotes")
+      .withIndex("by_eventId", (q) => q.eq("eventId", args.eventId))
+      .take(500);
+    const primary = await ctx.db
+      .query("pickLists")
+      .withIndex("by_eventId_and_isPrimary", (q) =>
+        q.eq("eventId", args.eventId).eq("isPrimary", true),
+      )
+      .first();
+
+    const names = await resolveUserNames(ctx, [
+      ...matchReports.map((r) => r.scoutId),
+      ...pitReports.map((p) => p.scoutId),
+      ...superNotes.map((n) => n.authorId),
+    ]);
+    const byTeam = groupReportsByTeam(matchReports);
+    const pitByTeam = new Set(pitReports.map((p) => p.teamNumber));
+
+    return {
+      event,
+      teams: teams
+        .sort((a, b) => a.number - b.number)
+        .map((team) => ({
+          ...team,
+          pitScouted: pitByTeam.has(team.number),
+          tier: tierOf(primary, team.number),
+          stats: computeTeamStats(byTeam.get(team.number) ?? []),
+        })),
+      matchReports: matchReports
+        .sort((a, b) => a.sortOrder - b.sortOrder || a.teamNumber - b.teamNumber)
+        .map((r) => ({ ...r, scoutName: names.get(r.scoutId) ?? "unknown" })),
+      pitReports: pitReports
+        .sort((a, b) => a.teamNumber - b.teamNumber)
+        .map((p) => ({ ...p, scoutName: names.get(p.scoutId) ?? "unknown" })),
+      superNotes: superNotes
+        .sort((a, b) => b.updatedAt - a.updatedAt)
+        .map((n) => ({ ...n, authorName: names.get(n.authorId) ?? "unknown" })),
     };
   },
 });

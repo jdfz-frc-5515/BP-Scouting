@@ -1,102 +1,81 @@
-# AlphaScout — Requirements
+# BPScouting — Requirements (FRC 5515, 2027)
 
-_Last updated: 2026-06-12 (rev 2: endgame climb removed — nobody climbs in our meta)_
+Locked-in specification matching the implemented BPScouting 5515 codebase.
 
-Mobile-first scouting app for the **2026 FRC game REBUILT**, built by FRC 8810 Alphabots.
-Third app in the Alpha\* series (AlphaSim → AlphaHarness → AlphaScout).
-Architecture follows 4414 HighTide's TideApp pattern (Convex + shadcn, mobile-first,
-dashboard landing pages per section).
+## Overview
 
-## Game model (REBUILT, 2026)
+- **Team**: FRC Team 5515 — Blue Power Robotics
+- **Season**: 2027 (placeholder `gameConfig.ts` ready for Kickoff swap)
+- **Languages**: Runtime English / 中文 (`localStorage` `bp:lang`, zero restart)
+- **Theme**: Blue Power navy (`#0B1E3D`), electric blue (`#1D74F5`), gold (`#F5B700`), light/dark/system modes
+- **Lineage**: MIT-licensed adaptation of FRC 8810 Alphabots (AlphaScout) and 4414 HighTide (TideApp)
 
-- **FUEL** (foam balls): 1 point each, but **only when scored in an active HUB**.
-  - AUTO (20 s): both HUBs active.
-  - TELEOP: TRANSITION (10 s), then SHIFT 1–4 (25 s each) — HUB activation alternates
-    between alliances each shift; END GAME (30 s): both HUBs active.
-  - Scouts cannot count individual FUEL reliably → record **estimated counts** with
-    coarse steppers (+1 / +5 / +10), plus a "dumped into inactive HUB" waste flag.
-- **TOWER climb**:
-  - AUTO: Level 1 only, 15 pts (max 2 robots per alliance) — scouted.
-  - TELEOP/endgame climb (L1/L2/L3 = 10/20/30) exists in the game but is
-    **not scouted**: team decision 2026-06-12, nobody climbs in our meta.
-- **Ranking points**: Energized = 100 FUEL, Supercharged = 360 FUEL,
-  Traversal = 50 TOWER points. Win = 3 RP, tie = 1 RP.
+## Architecture & Game Config
 
-## Tech stack
+- Single source of truth: `convex/gameConfig.ts` (pure TS, zero runtime imports), re-exported via `src/config/gameConfig.ts`.
+- Dynamic game data stored in Convex `v.record(v.string(), v.union(v.number(), v.string(), v.boolean()))` maps (`matchReports.metrics`, `pitReports.answers`) so Kickoff swaps require editing only `convex/gameConfig.ts` (plus `convex/dev.ts` seed data).
+- Pure analytics engine in `convex/lib/analytics.ts` (tested via `bun test`), zero chart library dependency (pure SVG `<MatchTrendChart />` and `<Sparkline />`).
+- Code-split heavy routes (`/teams`, `/compare`, `/predictor`, `/alliance`, `/picklists/:listId`, `/setup`) with `React.lazy` + `<Suspense>`.
+- Convex queries use `.withIndex(...)` and bounded `.take(N)` (no unbounded `.collect()` or Convex `.filter()`).
 
-- Bun (package manager / scripts)
-- Vite + React + TypeScript (strict) — SPA, React Router 7
-- Tailwind CSS v4, shadcn/ui (Base UI, not Radix), Lucide icons, next-themes, Sonner
-- **Convex**: source of truth for all domain data (live queries, mutations, auth, file storage)
-- Zustand: ephemeral client UI state only (never duplicate Convex data)
-- dnd-kit for the pick-list Kanban
-- The Blue Alliance API v3 (key lives in Convex env, fetched server-side via Convex actions)
+## Auth & Roles
 
-## Auth & roles
+- `@convex-dev/auth` Password provider with `email` normalized (`trim().toLowerCase()`).
+- Sign-up requires `inviteCode` validated server-side in `convex/auth.ts` against `process.env.TEAM_INVITE_CODE` (fallback `"5515"`).
+- `api.users.authConfig` returns `{ inviteCodeConfigured }` to admins only (`null` otherwise); `EventSetup` displays a warning banner when using the fallback code.
+- First registered user becomes `admin`; admins promote/demote scouts in `/setup`.
 
-- Convex Auth, password provider. Two roles: **admin** and **scout**.
-- First registered user becomes admin; admin can promote others.
-- Scouts sign in once per device; identity is attached to every report and pick list.
+## Implemented Features
 
-## Features
+1. **Event Setup (`/setup`, admin only)**
+   - Idempotent TBA v3 import for teams and `pr` / `qm` / `ef` / `qf` / `sf` / `f` matches, reporting Practice/Qual/Playoff counts.
+   - Manual **Add Practice Match** form for practice day schedules missing from TBA.
+   - 1-tap **Sync Live TBA + Statbotics EPA** action updating rankings, match scores, winning alliance, and Statbotics v3 EPA (with sync timestamps and warning toasts).
+   - Active event switcher and user role management.
 
-### 1. Event setup (admin only)
-- Enter a TBA event key (e.g. `2026casd`); import via Convex action:
-  - Teams: TBA key, number, nickname, city, state/province, country.
-  - Qualification schedule: match key, match number, red/blue team numbers, scheduled time.
-- Re-import is idempotent (upsert). No rankings/EPA/OPR/awards/playoffs import.
-- Multiple events supported; one is the "active event" everything else scopes to.
+2. **Home Dashboard (`/`)**
+   - Active event header, Team 5515 snapshot card (TBA rank, W-L-T, EPA vs scout average, next/latest match + predictor link), and 6 bilingual navigation tiles.
 
-### 2. Team list page
-Per team row/card: number, nickname, pit status (Not Scouted / Scouted), # match
-reports, pick-list tier. Tap → team detail.
+3. **Match Scouting (`/matches`, `/matches/:matchKey`)**
+   - Canonical `matchKey` routing to prevent `pr1`/`qm1`/`sf1m1`/`f1m1` collisions.
+   - 5515 spotlight bar, Next Un-Scouted quick jump, All/5515/Practice/Quals/Playoffs tabs, live TBA scores, primary/secondary counts, Super-Scout note counts, and `/predictor?match=` links.
+   - Robot board supports exclusive **primary** claims plus non-blocking **2nd-check / training** (`secondary`) co-scouting, admin 1-tap **Release**, and admin `?edit=<reportId>` report editing.
+   - Form keys on `activeReport._id` so switching robots resets cleanly; config-driven `matchSections`, live points readout, defense/driver ratings, localized sentiment tags, notes, and `<SuperNotesPanel />` (`red` / `blue` / `overall` + focus teams).
 
-### 3. Team detail view
-Number, nickname, location, pit answers (incl. robot photo), all match reports,
-averages (auto FUEL, teleop FUEL, total FUEL, wasted FUEL, auto-climb success
-rate, driver rating, defense rating), current tier on the primary pick list.
+4. **Pit Scouting (`/pit`, `/pit/:teamNumber`)**
+   - Mobile-first team grid with completion bar and Team 5515 highlight.
+   - Config-driven `pitFields`, camera robot photo upload to Convex storage, notes, draft recovery, and offline retry queue (warns when offline photo needs re-upload).
 
-### 4. Pit scouting form
-Grid landing page of all teams showing scouted status; tap to scout.
-- Drivetrain type (swerve / tank / other)
-- FUEL capacity (count stepper)
-- Intake: ground / human-player / both / none
-- Scoring style: dumper / shooter / both
-- Climb capability: can climb L1 in auto (single checkbox)
-- Auto: claimed FUEL in auto (stepper), claimed auto L1 climb (toggle)
-- Robot photo (camera capture → Convex file storage)
-- Notes (short text)
-Checkboxes/steppers, minimal typing.
+5. **Network Resilience (`src/lib/draftQueue.ts`, `<RetryQueueBanner />`)**
+   - Auto-saves Match, Pit, and Super-Scout drafts to `localStorage` (`bp:draft:*`) and clears on submit.
+   - Failed network submissions enqueue to `bp:retryQueue` and auto-flush on `window "online"` and every 15 s, with manual Retry Now, error details, and Discard actions.
 
-### 5. Match scouting form
-- Select match → app shows only the 6 teams in that match; **Convex enforces one
-  scout per robot per match** (claim with conflict check inside a mutation).
-- AUTO: FUEL scored (stepper +1/+5/+10), L1 climb (none / success / failed), notes.
-- TELEOP: FUEL scored (stepper +1/+5/+10), FUEL dumped into inactive HUB
-  (stepper, waste tracking), played defense (toggle), notes.
-- No endgame section (endgame climb not scouted).
-- Ratings: driver 1–10, defense 1–10 (only if played defense).
-- Tags: Fast, Accurate, Good driver, Plays defense, Tippy, Broke down, Inconsistent,
-  Shift-aware, Wastes fuel, Good human player.
-- Submit → toast + return to match list.
+6. **Teams, Detail, Compare & CSV Export (`/teams`, `/compare`)**
+   - Sortable team table/cards (Team #, TBA Rank, EPA, Avg/Median, Auto, Teleop, Endgame, Climb %, Driver, Pick Tier) + search + multi-select compare (2–4 teams).
+   - Team Detail dialog: TBA rank/record, EPA, tier, Avg/Median/Min–Max/SD stat tiles, `<MatchTrendChart />`, dynamic pit badges/photo, super-scout notes, match reports, and admin Edit/Delete controls.
+   - Side-by-side `/compare` page (`?teams=` synced): KPI best-value highlighting, `<Sparkline />` cards, dynamic pit matrix, top tags.
+   - On-demand UTF-8 BOM RFC 4180 CSV export for Teams Summary, Raw Match Reports, and Pit Reports (formula-injection safe on strings).
 
-### 6. Pick list page
-- Kanban board (dnd-kit): Tier 1 / Tier 2 / Tier 3 / Do Not Pick / Uncategorized.
-- Every imported team starts Uncategorized; drag between columns, reorder within.
-- Card: number, nickname, pit status, avg driver rating, avg teleop FUEL, avg wasted FUEL.
-- Each scout has **personal pick lists** (can have several); admin owns the **primary
-  pick list** (starts blank).
-- Import tool: merge all personal lists into the primary via consensus score
-  (average tier index weighted by rank inside column; documented in code).
+7. **Pick Lists (`/picklists`, `/picklists/:listId`)**
+   - Personal dnd-kit kanban lists + admin primary board with consensus merge and confirmation dialogs before Merge and Delete.
+   - Game-agnostic card metrics (`pts · epa · drv`); `updateTiers` called outside React state updaters.
 
-### 7. UX / mobile-first
-- Nav header with section landing pages; hamburger on mobile.
-- Landing pages are mini-dashboards (e.g. pick-list landing shows primary + my lists).
-- Large buttons, steppers, minimal typing, no dense tables on scouting forms.
-- Desktop OK for event setup + pick list; pit/match scouting must feel great on a phone.
-- Light/dark/system theme.
+8. **Hybrid Match Predictor (`/predictor`)**
+   - Scheduled match picker (`?match=` deep-link, 5515 filter, TBA final Hit/Miss comparison) + custom 3v3 sandbox.
+   - Sample-size shrinkage blend `w_s = n / (n + k)` (adjustable prior `k`, default `3`) over scouted phase averages and Statbotics EPA, logistic normal CDF win probability, phase bars, and per-robot breakdown.
 
-## Non-goals (v1)
+9. **Live Alliance Selection & Partner Ranker (`/alliance`)**
+   - Live-synced 8-alliance board (`Captain`, `Pick 1`, `Pick 2`, `Backup`, `Declined`) with active cursor badge, serpentine auto-advance, duplicate-team guards, 5515 status callout, admin Reset confirmation dialog, and scout read-only live view.
+   - Weighted Captain Partner Ranker defaulting to Team 5515 with adjustable sliders, strategy presets, Hide-DNP toggle, breakdown penalty, synergy explanations, and admin 1-tap Pick/Declined controls.
 
-- Offline mode / QR sync (Convex-online by design, per team decision 2026-06-12).
-- Playoff scouting, video review, TBA live rankings, multi-team data sharing.
+## Analytics Formulas (`convex/lib/analytics.ts`)
+
+- **Per-team canonicalization**: 1 observation per `(team, matchKey)` — latest `primary` report, or numeric average of `secondary` reports when no primary exists (prevents training scouts from double-counting).
+- **Shrinkage blend**: `w_s = n / (n + k)`, `w_e = 1 - w_s`; phase fallback ratios `0.22 / 0.63 / 0.15` when only total EPA is available; win probability `clamp(1 / (1 + exp(-1.702 * diff / sigmaDiff)), 0.01, 0.99)`.
+- **Partner Ranker**: min-max normalized phases, consistency, defense, captain-complement synergy gaps, configurable weights, minus `0.10 * breakdownRate`, scaled 0–100.
+
+## Out of Scope (Current Version)
+
+- Multi-tenant / multi-team shared databases (single active event per deployment).
+- Full offline IndexedDB sync or QR-code transfer (local draft + retry queue covers spotty venue Wi-Fi).
+- Automated video clip ingestion / timestamp tagging.

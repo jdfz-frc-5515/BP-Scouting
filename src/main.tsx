@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import App from "./App";
 import { Toaster } from "@/components/ui/sonner";
+import { I18nProvider } from "@/lib/i18n";
 import "./index.css";
 
 const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL as string);
@@ -19,10 +20,12 @@ createRoot(document.getElementById("root")!).render(
         enableSystem
         disableTransitionOnChange
       >
-        <BrowserRouter>
-          <App />
-        </BrowserRouter>
-        <Toaster position="top-center" />
+        <I18nProvider>
+          <BrowserRouter>
+            <App />
+          </BrowserRouter>
+          <Toaster position="top-center" />
+        </I18nProvider>
       </ThemeProvider>
     </ConvexAuthProvider>
   </StrictMode>,

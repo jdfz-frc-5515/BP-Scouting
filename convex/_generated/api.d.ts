@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as alliance from "../alliance.js";
 import type * as auth from "../auth.js";
 import type * as dev from "../dev.js";
 import type * as events from "../events.js";
@@ -15,6 +16,7 @@ import type * as http from "../http.js";
 import type * as matches from "../matches.js";
 import type * as picklists from "../picklists.js";
 import type * as pit from "../pit.js";
+import type * as superNotes from "../superNotes.js";
 import type * as teams from "../teams.js";
 import type * as users from "../users.js";
 
@@ -25,6 +27,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  alliance: typeof alliance;
   auth: typeof auth;
   dev: typeof dev;
   events: typeof events;
@@ -32,6 +35,7 @@ declare const fullApi: ApiFromModules<{
   matches: typeof matches;
   picklists: typeof picklists;
   pit: typeof pit;
+  superNotes: typeof superNotes;
   teams: typeof teams;
   users: typeof users;
 }>;

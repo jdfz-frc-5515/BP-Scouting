@@ -1,74 +1,64 @@
-# AlphaScout
+# BPScouting
 
-_Last updated: 2026-06-12_
+Mobile-first FRC scouting and alliance-selection app for **FRC Team 5515 Blue Power Robotics** (**2027 season**).
 
-Mobile-first scouting app for FRC 8810 Alphabots, **2026 season REBUILT**. Third entry in the Alpha\* series
-([AlphaSim](https://github.com/Alphabots-8810/AlphaSim) →
-[AlphaHarness](https://github.com/Alphabots-8810/AlphaHarness) → AlphaScout).
-
-The approach comes straight from 4414 HighTide mentor Kenny Sandon's
-["Scouting app in 20 minutes" TideApp tutorial](https://www.chiefdelphi.com/t/scouting-app-in-20-minutes-tideapp-tutorial/520424) —
-same architecture (Convex realtime backend + shadcn/ui), swapped to the REBUILT game model, written with Claude Code.
+Built on the open-source architecture of **FRC 8810 Alphabots (AlphaScout)** and **4414 HighTide mentor Kenny Sandon's TideApp** — both MIT-licensed Convex + React + shadcn/ui scouting stacks — refactored with a season-swappable game config, live TBA + Statbotics EPA sync, bilingual EN/中文 UI, offline draft/retry resilience, hybrid match prediction, and live alliance selection.
 
 ## Features
 
-- **Event setup (admin)** — enter a TBA event key to import the team list and qualification
-  schedule; re-imports are idempotent (safe to re-run after schedule changes); multiple events
-  supported, one active at a time.
-- **Team list / team detail** — pit status, report counts, per-team averages (auto/teleop FUEL,
-  wasted FUEL, auto climb success rate, driver/defense ratings).
-- **Pit scouting** — grid-style landing page, checkbox/stepper forms (drivetrain, FUEL capacity,
-  intake, dumper/shooter, auto L1 climb capability, claimed auto numbers), robot photos stored
-  in Convex file storage.
-- **Match scouting** — pick a match, **claim a robot** (a Convex mutation enforces one robot,
-  one scout per match), then a phone-sized form: AUTO fuel + L1 climb, TELEOP fuel + *fuel
-  wasted into the inactive HUB* (REBUILT's SHIFT mechanic), 1–10 ratings, tags.
-- **Pick lists** — dnd-kit kanban (Tier 1/2/3/DNP/unsorted). Every scout has their own personal
-  list; the admin holds the primary and can **merge everyone's lists in one click by consensus
-  score** (tier votes + in-column rank bonus).
-- Light/dark theme (254 blue), realtime sync everywhere (Convex live queries), role-based
-  permissions (first account is auto-admin, admins can promote others).
+- **5515 Branded Dashboard & EN/中文 Toggle** — Blue Power navy/electric/gold light & dark themes, runtime English / 中文 switcher (`localStorage` key `bp:lang`), Team 5515 snapshot card (TBA rank, W-L-T, EPA vs scout avg, next match link), and `React.lazy` route splitting.
+- **Event Setup & Live Sync (Admin)** — TBA event import across Practice, Qualification, and Playoff matches (`pr`/`qm`/`ef`/`qf`/`sf`/`f`), manual Practice Match entry for practice day, 1-tap TBA rankings/scores + Statbotics v3 EPA sync, team invite-code config warning, active event switcher, and scout/admin role management.
+- **Match Scouting & Super-Scout Notes** — Team 5515 spotlight + Next Un-Scouted quick jump, All/5515/Practice/Quals/Playoffs tabs, canonical `matchKey` routing, primary claim lock + 2nd-check/training mode (`secondary`), admin 1-tap claim Release and `?edit=<reportId>` editing, config-driven Auto/Teleop/Endgame scoring + live points bar, ratings, sentiment tags, and qualitative alliance Super-Scout notes.
+- **Pit Scouting** — Config-driven pit capabilities (`pitFields`), camera robot photo upload to Convex file storage, Team 5515 highlight, and completion progress.
+- **Offline Drafts & Auto-Retry Queue** — Continuous `localStorage` draft recovery (`bp:draft:*`) for Match, Pit, and Super-Scout forms; failed network submits enqueue to `bp:retryQueue` and auto-flush on reconnect or every 15 s via `<RetryQueueBanner />` (with manual Retry and Discard controls).
+- **Analytics, Compare & CSV Export** — Sortable Teams table (Rank, EPA, Avg/Median, Auto/Teleop/Endgame, Climb %, Driver, Tier), Team Detail dialog with pure SVG `<MatchTrendChart />` (stacked phase bars + total polyline + median line), 2–4 team `/compare` matrix with sparklines, and UTF-8 BOM RFC 4180 CSV exports (Teams Summary, Raw Match Reports, Pit Reports).
+- **Hybrid Match Predictor (`/predictor`)** — Scheduled match picker (`?match=` deep-link) and 3v3 custom sandbox using sample-size shrinkage between scouted averages and Statbotics EPA, adjustable prior `k` slider, win probability split, phase breakdown, and per-robot contribution table.
+- **Pick Lists & Live Alliance Board (`/picklists`, `/alliance`)** — Personal and primary dnd-kit kanban lists with consensus merge and confirmation dialogs; live-synced 8-alliance selection board (Captain/Pick 1/Pick 2/Backup + Declined bar + undo) paired with a weighted Captain Partner Ranker tuned to complement Team 5515.
+- **Team-Gated Auth** — `@convex-dev/auth` password login requiring a team invite code on sign-up (`TEAM_INVITE_CODE`, fallback `5515` with admin warning banner).
 
-## Stack
+## Tech Stack
 
-Bun · Vite · React 19 · TypeScript (strict) · Tailwind CSS v4 · shadcn/ui
-(Base UI) · React Router 7 · Convex (database + auth + file storage + live queries)
-· @convex-dev/auth (password login) · dnd-kit · TBA API v3.
+Bun · Vite 8 · React 19 · TypeScript (strict) · Tailwind CSS v4 · shadcn/ui (Base UI) · React Router 7 · Convex (DB, auth, actions, file storage, live queries) · `@convex-dev/auth` · `@dnd-kit` · TBA API v3 · Statbotics API v3.
 
-## Quick start
+## Quick Start
 
 ```sh
 bun install
-bunx convex dev          # first run: log in / create a Convex project
-# in another terminal:
+bunx convex dev                                              # log in & create/link a Convex project
+# In another terminal:
 bun run dev
 ```
 
-`bunx convex dev` writes the deployment URL into `.env.local`. Then:
+Configure the deployment:
 
-1. **Auth keys** — `bunx @convex-dev/auth --web-server-url http://localhost:5173`
-   (generates JWT_PRIVATE_KEY/JWKS on the deployment).
-2. **TBA key** — request one at thebluealliance.com/account, then
-   `bunx convex env set TBA_API_KEY <key>`.
-3. Open the app, register the first account (becomes admin automatically), import an event.
+```sh
+bunx @convex-dev/auth --web-server-url http://localhost:5173 # generate JWT_PRIVATE_KEY / JWKS
+bunx convex env set TEAM_INVITE_CODE <secret>                # replace default fallback "5515"
+bunx convex env set TBA_API_KEY <key>                        # from thebluealliance.com/account
+```
 
-No TBA key handy? Seed fake data for testing: `bunx convex run dev:seed`.
+Optional test seed (includes Team 5515, EPA, and rankings) and local checks:
 
-For a real competition: host the frontend on any static host (Vercel/Netlify/Pages), deploy the
-backend with `bunx convex deploy`. Scouts need internet at the venue — this app is deliberately
-online-first (the same trade-off 4414 runs in practice), with no offline/QR mode.
+```sh
+bunx convex run dev:seed
+bun test
+bun run typecheck && bun run lint && bun run build
+```
 
-## Design notes
+Register the first account to become admin automatically, then open **Setup** (`/setup`) to import an event or switch active events.
 
-- REBUILT FUEL can't be counted ball-by-ball from the stands, so the form uses ±1/±5 steppers
-  for honest estimates; fuel wasted into the inactive HUB is tracked as its own field, because
-  SHIFT awareness is a real differentiator between robots.
-- The endgame TOWER climb (10/20/30 points) exists in REBUILT but is **deliberately not
-  scouted** — nobody climbs in our district's meta, and the form stays lean. Only the AUTO L1
-  climb (15 points) is tracked. If your district differs, the old endgame section is in git
-  history (v0.1).
-- `convex/_generated` is committed on purpose (official Convex convention).
+## 2027 Kickoff Swap Guide (~30 min)
 
-## License
+All season-specific fields, point values, tags, and bilingual labels live in one file: **`convex/gameConfig.ts`** (re-exported by `src/config/gameConfig.ts`).
 
-MIT
+1. **Confirm metadata** — update `SEASON_YEAR` (and `TEAM_NUMBER` / `TEAM_NAME` if reusing for another team).
+2. **Replace `matchSections` (`auto`, `teleop`, `endgame`)** — edit `fields` (`type: "counter" | "choice" | "boolean"`), `bigStep`, `points`, `options`, `defaultValue`, and `isNegative` for waste/miss counters. Keep every `key` ASCII and free of `$` or leading `_`.
+3. **Update `tags`** — keep `broke_down` (used by the partner-ranker reliability penalty) and revise the rest with `{ en, zh }` labels and `sentiment` (`"pos" | "neg" | "neutral"`).
+4. **Update `pitFields`** — adjust drivetrain, intake, scoring, climb, capacity, auto routes, vision, weight, or new 2027 robot mechanisms.
+5. **Verify & ship** — run `bun test && bun run typecheck && bun run lint && bun run build`, then update any seed fixtures in `convex/dev.ts`. Schema (`v.record`), analytics, forms, team detail, compare, and CSV exports adapt automatically.
+
+> Note: `convex/lib/analytics.ts` checks `endgameClimb` option points for `climbSuccessRate` and `broke_down` for the reliability penalty — preserve those two keys or update their references if renamed.
+
+## License & Attribution
+
+MIT License. Based on **AlphaScout** by **FRC 8810 Alphabots** and inspired by **TideApp** by **4414 HighTide** (Kenny Sandon's "Scouting app in 20 minutes" tutorial on Chief Delphi), adapted and expanded for **FRC 5515 Blue Power Robotics**.

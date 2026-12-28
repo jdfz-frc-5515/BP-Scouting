@@ -1,10 +1,16 @@
 import { Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import type {
+  MatchFieldDescriptor,
+  MetricValue,
+  PitFieldDescriptor,
+} from "@/config/gameConfig";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-// Big-button counter for fuel estimates. REBUILT fuel comes in bursts, so
-// +5 exists to keep scouts off the keyboard.
+// Big-button counter with +/-1 and +/-bigStep targets to keep scouts off the keyboard.
 export function Stepper({
   label,
   value,
@@ -90,7 +96,7 @@ export function ChoiceRow<T extends string>({
             key={opt.value}
             type="button"
             size="lg"
-            className="h-11 flex-1 basis-0 min-w-fit"
+            className="h-11 min-w-fit flex-1 basis-0"
             variant={value === opt.value ? "default" : "outline"}
             onClick={() => onChange(opt.value)}
           >
@@ -117,7 +123,7 @@ export function RatingRow({
   return (
     <div className={cn("space-y-1.5", className)}>
       <Label className="text-sm">
-        {label}: <span className="font-semibold">{value}</span>
+        {label}: <span className="font-semibold tabular-nums">{value}</span>
       </Label>
       <div className="grid grid-cols-10 gap-1">
         {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
@@ -125,7 +131,7 @@ export function RatingRow({
             key={n}
             type="button"
             variant={value === n ? "default" : "outline"}
-            className="h-10 px-0"
+            className="h-10 px-0 tabular-nums"
             onClick={() => onChange(n)}
           >
             {n}
@@ -133,5 +139,78 @@ export function RatingRow({
         ))}
       </div>
     </div>
+  );
+}
+
+// Config-driven input rendering counter, choice, and boolean descriptors from gameConfig.
+export function FieldInput({
+  field,
+  value,
+  onChange,
+  className,
+}: {
+  field: MatchFieldDescriptor | PitFieldDescriptor;
+  value: MetricValue | undefined;
+  onChange: (next: MetricValue) => void;
+  className?: string;
+}) {
+  const { localize } = useI18n();
+  const points = "points" in field ? field.points : undefined;
+  const label =
+    points !== undefined && points > 0
+      ? `${localize(field.label)} (+${points})`
+      : localize(field.label);
+
+  if (field.type === "counter") {
+    const numVal =
+      typeof value === "number" && Number.isFinite(value)
+        ? value
+        : typeof field.defaultValue === "number"
+          ? field.defaultValue
+          : 0;
+    return (
+      <Stepper
+        label={label}
+        value={numVal}
+        bigStep={field.bigStep ?? 5}
+        onChange={onChange}
+        className={className}
+      />
+    );
+  }
+
+  if (field.type === "choice") {
+    const strVal =
+      typeof value === "string" ? value : String(field.defaultValue);
+    const options = (field.options ?? []).map((opt) => ({
+      value: opt.value,
+      label:
+        opt.points !== undefined && opt.points > 0
+          ? `${localize(opt.label)} (+${opt.points})`
+          : localize(opt.label),
+    }));
+    return (
+      <ChoiceRow
+        label={label}
+        options={options}
+        value={strVal}
+        onChange={onChange}
+        className={className}
+      />
+    );
+  }
+
+  const boolVal =
+    typeof value === "boolean" ? value : Boolean(field.defaultValue);
+  return (
+    <label
+      className={cn(
+        "flex min-h-12 cursor-pointer items-center justify-between rounded-lg border px-3 py-2.5",
+        className,
+      )}
+    >
+      <span className="text-sm font-medium">{label}</span>
+      <Switch checked={boolVal} onCheckedChange={onChange} />
+    </label>
   );
 }
