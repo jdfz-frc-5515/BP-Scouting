@@ -105,15 +105,15 @@ export function RetryQueueBanner() {
   return (
     <div
       role="status"
-      className="border-b border-bp-gold/40 bg-bp-gold/15 text-foreground"
+      className="border-b border-bp-gold/40 bg-bp-gold/10 text-foreground"
     >
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 py-2 text-sm">
-        <WifiOff className="size-4 shrink-0 text-amber-700 dark:text-bp-gold" />
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 text-[0.8125rem] sm:px-6">
+        <WifiOff className="size-4 shrink-0 text-amber-700 dark:text-bp-gold-on-dark" />
         <span className="font-medium">
           {!online
             ? tr(
-                "Offline — changes stay queued on this device.",
-                "已离线 — 数据暂存于本机，联网后自动提交。",
+                "Offline: changes stay queued on this device.",
+                "已离线：数据暂存于本机，联网后自动提交。",
               )
             : tr(
                 `${queue.length} queued submission${queue.length === 1 ? "" : "s"} waiting to sync.`,
@@ -121,79 +121,86 @@ export function RetryQueueBanner() {
               )}
         </span>
         {!online && queue.length > 0 && (
-          <span className="text-xs text-muted-foreground">
+          <span className="text-muted-foreground tabular-nums">
             {tr(`(${queue.length} queued)`, `（待同步 ${queue.length} 条）`)}
           </span>
         )}
 
-        <div className="ml-auto flex items-center gap-1.5">
-          {queue.length > 0 && (
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-7 gap-1 px-2.5 text-xs"
-                disabled={!online || flushing}
-                onClick={() => void flush()}
-              >
-                <RefreshCw
-                  className={flushing ? "size-3 animate-spin" : "size-3"}
-                />
-                {flushing ? tr("Retrying…", "重试中…") : tr("Retry now", "立即重试")}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-7 px-2 text-xs"
-                onClick={() => setExpanded((prev) => !prev)}
-                aria-expanded={expanded}
-              >
-                {expanded ? (
-                  <>
-                    {tr("Hide", "收起")}
-                    <ChevronUp className="size-3.5" />
-                  </>
-                ) : (
-                  <>
-                    {tr("Details", "详情")}
-                    <ChevronDown className="size-3.5" />
-                  </>
-                )}
-              </Button>
-            </>
-          )}
-        </div>
+        {queue.length > 0 && (
+          <div className="ml-auto flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1.5 px-3 text-[0.8125rem]"
+              disabled={!online || flushing}
+              onClick={() => void flush()}
+            >
+              <RefreshCw
+                className={flushing ? "size-3.5 animate-spin" : "size-3.5"}
+              />
+              {flushing
+                ? tr("Retrying...", "重试中...")
+                : tr("Retry now", "立即重试")}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-8 gap-1 px-2.5 text-[0.8125rem]"
+              onClick={() => setExpanded((prev) => !prev)}
+              aria-expanded={expanded}
+            >
+              {expanded ? (
+                <>
+                  {tr("Hide", "收起")}
+                  <ChevronUp className="size-3.5" />
+                </>
+              ) : (
+                <>
+                  {tr("Details", "详情")}
+                  <ChevronDown className="size-3.5" />
+                </>
+              )}
+            </Button>
+          </div>
+        )}
       </div>
 
       {expanded && queue.length > 0 && (
-        <div className="mx-auto max-w-7xl space-y-1.5 border-t border-bp-gold/25 px-4 py-2">
-          {queue.map((item) => (
-            <div
-              key={item.id}
-              className="flex items-start justify-between gap-3 rounded-md bg-background/80 px-3 py-2 text-xs"
-            >
-              <div className="min-w-0">
-                <p className="truncate font-medium">{item.label}</p>
-                <p className="text-muted-foreground">
-                  {tr(`Attempts: ${item.attempts}`, `已重试：${item.attempts} 次`)}
-                  {item.lastError ? ` · ${item.lastError}` : ""}
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="size-7 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                title={tr("Discard item", "丢弃该条记录")}
-                aria-label={tr(`Discard ${item.label}`, `丢弃 ${item.label}`)}
-                onClick={() => removeRetryItem(item.id)}
+        <div className="border-t border-bp-gold/25">
+          <div className="mx-auto max-w-7xl divide-y divide-bp-gold/20 px-4 sm:px-6">
+            {queue.map((item) => (
+              <div
+                key={item.id}
+                className="flex items-start justify-between gap-3 py-2.5 text-[0.8125rem]"
               >
-                <Trash2 className="size-3.5" />
-              </Button>
-            </div>
-          ))}
+                <div className="min-w-0">
+                  <p className="truncate font-medium text-foreground">
+                    {item.label}
+                  </p>
+                  <p className="text-muted-foreground tabular-nums">
+                    {tr(
+                      `Attempts: ${item.attempts}`,
+                      `已重试：${item.attempts} 次`,
+                    )}
+                    {item.lastError ? `: ${item.lastError}` : ""}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-8 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  title={tr("Discard item", "丢弃该条记录")}
+                  aria-label={tr(`Discard ${item.label}`, `丢弃 ${item.label}`)}
+                  onClick={() => removeRetryItem(item.id)}
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>

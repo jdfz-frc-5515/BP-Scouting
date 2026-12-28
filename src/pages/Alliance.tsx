@@ -1,12 +1,10 @@
 import { useMutation, useQuery } from "convex/react";
-import { RotateCcw, Trophy, X } from "lucide-react";
+import { RotateCcw, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { api } from "../../convex/_generated/api";
 import { PartnerRankerPanel } from "@/components/alliance/PartnerRankerPanel";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -24,7 +22,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TEAM_NUMBER } from "@/config/gameConfig";
 import { useI18n } from "@/lib/i18n";
 import { useActiveEvent } from "@/lib/useActiveEvent";
@@ -47,12 +44,24 @@ const SLOTS: { key: SlotKey; en: string; zh: string }[] = [
   { key: "backup", en: "Backup", zh: "替补" },
 ];
 
-// Standard FRC serpentine selection sequence: C 1→8, P1 1→8, P2 8→1, Backup 1→8.
+// Standard FRC serpentine selection sequence: C 1->8, P1 1->8, P2 8->1, Backup 1->8.
 const PICK_ORDER: { seed: number; slot: SlotKey }[] = [
-  ...Array.from({ length: 8 }, (_, i) => ({ seed: i + 1, slot: "captain" as SlotKey })),
-  ...Array.from({ length: 8 }, (_, i) => ({ seed: i + 1, slot: "pick1" as SlotKey })),
-  ...Array.from({ length: 8 }, (_, i) => ({ seed: 8 - i, slot: "pick2" as SlotKey })),
-  ...Array.from({ length: 8 }, (_, i) => ({ seed: i + 1, slot: "backup" as SlotKey })),
+  ...Array.from({ length: 8 }, (_, i) => ({
+    seed: i + 1,
+    slot: "captain" as SlotKey,
+  })),
+  ...Array.from({ length: 8 }, (_, i) => ({
+    seed: i + 1,
+    slot: "pick1" as SlotKey,
+  })),
+  ...Array.from({ length: 8 }, (_, i) => ({
+    seed: 8 - i,
+    slot: "pick2" as SlotKey,
+  })),
+  ...Array.from({ length: 8 }, (_, i) => ({
+    seed: i + 1,
+    slot: "backup" as SlotKey,
+  })),
 ];
 
 function findNextOpenSlot(
@@ -69,7 +78,10 @@ function findNextOpenSlot(
   if (startIdx < 0) return null;
   for (let offset = 1; offset <= PICK_ORDER.length; offset++) {
     const candidate = PICK_ORDER[(startIdx + offset) % PICK_ORDER.length];
-    if (candidate.seed === justAssignedSeed && candidate.slot === justAssignedSlot) {
+    if (
+      candidate.seed === justAssignedSeed &&
+      candidate.slot === justAssignedSlot
+    ) {
       continue;
     }
     const row = bySeed.get(candidate.seed);
@@ -132,7 +144,9 @@ export function Alliance() {
   const availableTeams = useMemo(
     () =>
       (teams ?? []).filter(
-        (t) => !pickedTeams.has(t.number) && !(state?.declined ?? []).includes(t.number),
+        (t) =>
+          !pickedTeams.has(t.number) &&
+          !(state?.declined ?? []).includes(t.number),
       ),
     [teams, pickedTeams, state],
   );
@@ -144,83 +158,82 @@ export function Alliance() {
 
   if (event === null) {
     return (
-      <p className="text-muted-foreground">
+      <p className="text-[15px] text-muted-foreground">
         {tr("No active event.", "当前无激活赛事。")}
       </p>
     );
   }
-  if (
-    event === undefined ||
-    state === undefined ||
-    teams === undefined
-  ) {
-    return <Skeleton className="h-80 w-full" />;
+  if (event === undefined || state === undefined || teams === undefined) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-10 w-72" />
+        <div className="grid gap-8 lg:grid-cols-12">
+          <Skeleton className="h-96 lg:col-span-7" />
+          <Skeleton className="h-96 lg:col-span-5" />
+        </div>
+      </div>
+    );
   }
 
   if (state === null) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Trophy className="size-5 text-bp-gold" />
-            {tr("Alliance Selection", "联盟选拔")}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {isAdmin ? (
-            <>
-              <p className="text-sm text-muted-foreground">
-                {tr(
-                  "Start the live-synced 8-alliance selection board for all scouts and drive team leads.",
-                  "启动实时同步的八联盟选拔看板，所有侦察员与策略组成员均可查看。",
-                )}
-              </p>
-              <Button
-                onClick={async () => {
-                  try {
-                    await initState({ eventId: event._id });
-                    toast.success(
-                      tr("Alliance selection started", "已开启联盟选拔看板"),
-                    );
-                  } catch (err) {
-                    toast.error(
-                      err instanceof Error
-                        ? err.message
-                        : tr("Failed to start", "启动失败"),
-                    );
-                  }
-                }}
-              >
-                {tr("Start Alliance Selection", "开始联盟选拔")}
-              </Button>
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">
+      <section className="max-w-xl border-y border-border py-10">
+        <h1 className="font-display text-[clamp(1.75rem,3vw,2.25rem)] leading-[1.1] font-bold text-foreground">
+          {tr("Live alliance selection", "实时联盟选拔")}
+        </h1>
+        {isAdmin ? (
+          <div className="mt-4 space-y-5">
+            <p className="text-[15px] text-muted-foreground">
               {tr(
-                "Waiting for an admin to start the live alliance selection board.",
-                "正在等待管理员开启实时联盟选拔看板。",
+                "Start the live-synced 8-alliance selection board for all scouts and drive team leads.",
+                "启动实时同步的八联盟选拔看板，所有侦察员与策略组成员均可查看。",
               )}
             </p>
-          )}
-        </CardContent>
-      </Card>
+            <Button
+              onClick={async () => {
+                try {
+                  await initState({ eventId: event._id });
+                  toast.success(
+                    tr("Alliance selection started", "已开启联盟选拔看板"),
+                  );
+                } catch (err) {
+                  toast.error(
+                    err instanceof Error
+                      ? err.message
+                      : tr("Failed to start", "启动失败"),
+                  );
+                }
+              }}
+            >
+              {tr("Start alliance selection", "开始联盟选拔")}
+            </Button>
+          </div>
+        ) : (
+          <p className="mt-3 text-[15px] text-muted-foreground">
+            {tr(
+              "Waiting for an admin to start the live alliance selection board.",
+              "正在等待管理员开启实时联盟选拔看板。",
+            )}
+          </p>
+        )}
+      </section>
     );
   }
 
   const activeSlotLabel = `${tr("Alliance", "联盟")} #${state.activeSeed} · ${slotLabel(state.round)}`;
 
-  let status5515: { text: string; tone: string } = {
-    text: tr("5515 is still available", "5515 仍可被选择"),
-    tone: "bg-bp-blue/15 text-bp-blue border-bp-blue/30",
+  let status5515: { text: string; toneClass: string } = {
+    text: tr("5515 is available", "5515 仍可被选择"),
+    toneClass: "text-primary",
   };
   for (const row of state.alliances) {
     if (row.captain === TEAM_NUMBER) {
       status5515 = {
         text: tr(
-          `5515 is Captain · Alliance #${row.seed}`,
+          `5515 is Captain, Alliance #${row.seed}`,
           `5515 为第 #${row.seed} 联盟队长`,
         ),
-        tone: "bg-bp-gold text-bp-navy border-bp-gold",
+        toneClass: "text-amber-800 dark:text-bp-gold",
       };
       break;
     }
@@ -230,18 +243,18 @@ export function Alliance() {
     if (pickedSlot) {
       status5515 = {
         text: tr(
-          `5515 on Alliance #${row.seed} (${slotLabel(pickedSlot)})`,
+          `5515 picked on Alliance #${row.seed} (${slotLabel(pickedSlot)})`,
           `5515 加入第 #${row.seed} 联盟 (${slotLabel(pickedSlot)})`,
         ),
-        tone: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+        toneClass: "text-emerald-700 dark:text-emerald-400",
       };
       break;
     }
   }
   if (state.declined.includes(TEAM_NUMBER)) {
     status5515 = {
-      text: tr("5515 marked declined", "5515 已标记婉拒"),
-      tone: "bg-destructive/15 text-destructive border-destructive/30",
+      text: tr("5515 declined", "5515 已标记婉拒"),
+      toneClass: "text-destructive",
     };
   }
 
@@ -250,10 +263,10 @@ export function Alliance() {
     : (teams[0]?.number ?? TEAM_NUMBER);
 
   const handleSlotClick = async (row: AllianceRow, slot: SlotKey) => {
-    if (!isAdmin) return;
     if (row.captain !== undefined) {
       setSelectedCaptain(row.captain);
     }
+    if (!isAdmin) return;
 
     const isActiveCell = state.activeSeed === row.seed && state.round === slot;
     const occupied = row[slot];
@@ -265,9 +278,7 @@ export function Alliance() {
           slot,
           teamNumber: null,
         });
-        toast.success(
-          tr(`Cleared ${occupied}`, `已清空 ${occupied}`),
-        );
+        toast.success(tr(`Cleared ${occupied}`, `已清空 ${occupied}`));
       } else {
         await setCursor({
           eventId: event._id,
@@ -282,7 +293,11 @@ export function Alliance() {
     }
   };
 
-  const handleClearSlot = async (seed: number, slot: SlotKey, teamNum: number) => {
+  const handleClearSlot = async (
+    seed: number,
+    slot: SlotKey,
+    teamNum: number,
+  ) => {
     if (!isAdmin) return;
     setBusyTeam(teamNum);
     try {
@@ -326,7 +341,7 @@ export function Alliance() {
       }
       toast.success(
         tr(
-          `Assigned ${teamNumber} → Alliance #${seed} ${slotLabel(slot)}`,
+          `Assigned ${teamNumber} to Alliance #${seed} ${slotLabel(slot)}`,
           `已将 ${teamNumber} 分配至第 #${seed} 联盟 · ${slotLabel(slot)}`,
         ),
       );
@@ -373,29 +388,37 @@ export function Alliance() {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="flex items-center gap-1.5 text-xl font-bold tracking-tight">
-              <Trophy className="size-5 text-bp-gold" />
-              {tr("Live Alliance Selection", "实时联盟选拔")}
-            </h1>
-            <Badge className="bg-bp-blue text-white">{activeSlotLabel}</Badge>
-            <Badge variant="outline" className={cn("font-semibold", status5515.tone)}>
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
+        <div className="min-w-0 space-y-1.5">
+          <h1 className="font-display text-[clamp(1.75rem,3vw,2.25rem)] leading-[1.1] font-bold text-foreground">
+            {tr("Live alliance selection", "实时联盟选拔")}
+          </h1>
+          <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-muted-foreground tabular-nums">
+            <span className={cn("font-semibold", status5515.toneClass)}>
               {status5515.text}
-            </Badge>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            {isAdmin
-              ? tr(
-                  "Click any slot to move the active cursor (click an active filled slot or × to clear). Pick directly from the ranker.",
-                  "点击槽位移动当前光标（再次点击当前已填槽位或 × 可清空），可在右侧直接点击选择。",
-                )
-              : tr(
-                  "Live read-only view synced from your strategy lead.",
-                  "实时只读视图，与策略组长同步更新。",
-                )}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              {tr("Cursor:", "当前光标：")}{" "}
+              <strong className="font-semibold text-foreground">
+                {activeSlotLabel}
+              </strong>
+            </span>
+            <span className="hidden sm:inline" aria-hidden="true">
+              ·
+            </span>
+            <span className="hidden sm:inline">
+              {isAdmin
+                ? tr(
+                    "Select any slot to move the cursor, or pick directly from the ranker.",
+                    "点击槽位移动光标，或在右侧搭档评分中直接选择。",
+                  )
+                : tr(
+                    "Live read-only view synced from strategy lead.",
+                    "实时只读视图，与策略组长同步更新。",
+                  )}
+            </span>
           </p>
         </div>
 
@@ -403,9 +426,9 @@ export function Alliance() {
           <Dialog open={resetOpen} onOpenChange={setResetOpen}>
             <DialogTrigger
               render={
-                <Button variant="outline" size="sm">
-                  <RotateCcw className="size-3.5" />
-                  {tr("Reset Board", "重置看板")}
+                <Button variant="outline" size="sm" className="text-[13px]">
+                  <RotateCcw className="size-4" />
+                  {tr("Reset board", "重置看板")}
                 </Button>
               }
             />
@@ -426,60 +449,68 @@ export function Alliance() {
                   {tr("Cancel", "取消")}
                 </Button>
                 <Button variant="destructive" onClick={handleReset}>
-                  {tr("Reset Board", "确认重置")}
+                  {tr("Reset board", "确认重置")}
                 </Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
         )}
+      </header>
+
+      <div
+        role="group"
+        aria-label={tr("Alliance view", "选拔视图")}
+        className="bp-segmented w-full lg:hidden"
+      >
+        <button
+          type="button"
+          className="bp-segmented-item"
+          aria-pressed={mobileTab === "board"}
+          data-active={mobileTab === "board" ? "true" : "false"}
+          onClick={() => setMobileTab("board")}
+        >
+          {tr("Board", "选拔看板")}
+        </button>
+        <button
+          type="button"
+          className="bp-segmented-item"
+          aria-pressed={mobileTab === "ranker"}
+          data-active={mobileTab === "ranker" ? "true" : "false"}
+          onClick={() => setMobileTab("ranker")}
+        >
+          {tr("Captain ranker", "搭档评分")}
+        </button>
       </div>
 
-      <Tabs
-        value={mobileTab}
-        onValueChange={(v) => {
-          if (v === "board" || v === "ranker") setMobileTab(v);
-        }}
-        className="lg:hidden"
-      >
-        <TabsList className="w-full">
-          <TabsTrigger value="board" className="flex-1">
-            {tr("Board", "选拔看板")}
-          </TabsTrigger>
-          <TabsTrigger value="ranker" className="flex-1">
-            {tr("Captain Ranker", "搭档评分")}
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
-
-      <div className="grid gap-4 lg:grid-cols-12">
+      <div className="grid gap-8 lg:grid-cols-12">
         <div
           className={cn(
-            "space-y-4 lg:col-span-7",
+            "space-y-8 lg:col-span-7",
             mobileTab !== "board" && "hidden lg:block",
           )}
         >
-          <Card>
+          <section aria-label={tr("Selection board", "选拔看板")} className="space-y-4">
             {isAdmin && (
-              <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b px-3 py-2.5">
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="text-muted-foreground">
-                    {tr("Active slot:", "当前槽位：")}
-                  </span>
-                  <Badge className="bg-bp-blue text-white">{activeSlotLabel}</Badge>
-                </div>
-                <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-[13px] text-muted-foreground tabular-nums">
+                  {tr("Active slot:", "当前槽位：")}{" "}
+                  <strong className="font-semibold text-primary">
+                    {activeSlotLabel}
+                  </strong>
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
                   {availableTeams.some((t) => t.number === TEAM_NUMBER) && (
                     <Button
                       type="button"
-                      size="xs"
-                      className="bg-bp-gold text-bp-navy hover:bg-bp-gold/90"
+                      size="sm"
+                      className="bg-bp-gold text-[13px] font-semibold text-bp-navy hover:bg-bp-gold/90"
                       disabled={busyTeam === TEAM_NUMBER}
                       onClick={() => void handleAssignTeam(TEAM_NUMBER)}
                     >
                       {tr("Pick 5515", "选择 5515")}
                     </Button>
                   )}
-                  <div className="w-48">
+                  <div className="w-52">
                     <Select
                       value={assignPickerVal}
                       disabled={availableTeams.length === 0 || busyTeam !== null}
@@ -491,9 +522,9 @@ export function Alliance() {
                         }
                       }}
                     >
-                      <SelectTrigger size="sm" className="w-full">
+                      <SelectTrigger size="sm" className="w-full text-[13px]">
                         <SelectValue>
-                          {tr("Quick-assign team…", "直接指定队伍…")}
+                          {tr("Quick-assign team...", "直接指定队伍...")}
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
@@ -507,172 +538,208 @@ export function Alliance() {
                     </Select>
                   </div>
                 </div>
-              </CardHeader>
+              </div>
             )}
-            <CardContent className="space-y-2 p-3">
-              {state.alliances.map((row) => {
-                const isRowActive = state.activeSeed === row.seed;
-                return (
-                  <div
-                    key={row.seed}
-                    onClick={() => {
-                      if (row.captain !== undefined) {
-                        setSelectedCaptain(row.captain);
-                      }
-                    }}
-                    className={cn(
-                      "grid grid-cols-[2.25rem_1fr] items-stretch gap-2 rounded-lg border p-2 transition-colors sm:grid-cols-[2.5rem_repeat(4,minmax(0,1fr))]",
-                      isRowActive && "border-bp-blue bg-bp-blue/5",
-                    )}
-                  >
-                    <div className="flex items-center justify-center rounded-md bg-muted font-bold tabular-nums text-sm">
-                      #{row.seed}
-                    </div>
-                    <div className="grid grid-cols-2 gap-1.5 sm:contents">
-                      {SLOTS.map(({ key, en, zh }) => {
-                        const teamNum = row[key];
-                        const isActiveCell = isRowActive && state.round === key;
-                        const is5515 = teamNum === TEAM_NUMBER;
-                        return (
-                          <div
-                            key={key}
-                            className={cn(
-                              "group relative flex min-h-14 flex-col justify-center rounded-md border px-2.5 py-1.5 text-left transition-colors",
-                              isAdmin && "cursor-pointer hover:border-bp-blue/60",
-                              isActiveCell &&
-                                "border-bp-blue bg-bp-blue/10 ring-2 ring-bp-blue/40",
-                              is5515 && "border-bp-gold bg-bp-gold/15",
-                              !isActiveCell && !is5515 && "bg-background",
-                            )}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              void handleSlotClick(row, key);
-                            }}
-                          >
-                            <div className="flex items-center justify-between gap-1">
-                              <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                                {tr(en, zh)}
-                              </span>
+
+            <div className="overflow-hidden border-y border-border">
+              <div className="hidden grid-cols-[3.25rem_repeat(4,minmax(0,1fr))] border-b border-border py-2.5 text-[13px] font-medium text-muted-foreground sm:grid">
+                <div className="px-2">{tr("Seed", "种子")}</div>
+                {SLOTS.map(({ key, en, zh }) => (
+                  <div key={key} className="px-3">
+                    {tr(en, zh)}
+                  </div>
+                ))}
+              </div>
+
+              <div className="divide-y divide-border">
+                {state.alliances.map((row) => {
+                  const isRowActive = state.activeSeed === row.seed;
+                  return (
+                    <div
+                      key={row.seed}
+                      className={cn(
+                        "grid grid-cols-[2.75rem_1fr] items-stretch transition-[background-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] sm:grid-cols-[3.25rem_repeat(4,minmax(0,1fr))]",
+                        isRowActive && "bg-primary/[0.03]",
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          "font-display flex items-center justify-center border-r border-border text-[15px] font-bold tabular-nums",
+                          isRowActive
+                            ? "text-primary"
+                            : "text-muted-foreground",
+                        )}
+                      >
+                        #{row.seed}
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:contents">
+                        {SLOTS.map(({ key, en, zh }, slotIdx) => {
+                          const teamNum = row[key];
+                          const isActiveCell =
+                            isRowActive && state.round === key;
+                          const is5515 = teamNum === TEAM_NUMBER;
+                          const canInteract =
+                            isAdmin || row.captain !== undefined;
+                          const label =
+                            teamNum !== undefined
+                              ? tr(
+                                  `Alliance #${row.seed} ${en}: ${teamNum} ${teamMap.get(teamNum) ?? ""}`,
+                                  `第 #${row.seed} 联盟${zh}：${teamNum} ${teamMap.get(teamNum) ?? ""}`,
+                                )
+                              : tr(
+                                  `Alliance #${row.seed} ${en}: empty`,
+                                  `第 #${row.seed} 联盟${zh}：空`,
+                                );
+
+                          return (
+                            <div
+                              key={key}
+                              className={cn(
+                                "relative flex min-h-16 items-stretch",
+                                slotIdx % 2 === 0 && "border-r border-border sm:border-r",
+                                slotIdx < 2 && "border-b border-border sm:border-b-0",
+                                slotIdx === 1 && "sm:border-r sm:border-border",
+                                slotIdx === 3 && "sm:border-r-0",
+                                is5515 && "bg-bp-gold/12 border-l-2 border-l-bp-gold",
+                                isActiveCell &&
+                                  "bg-primary/[0.08] ring-2 ring-ring ring-inset",
+                              )}
+                            >
+                              <button
+                                type="button"
+                                disabled={!canInteract}
+                                aria-pressed={isAdmin ? isActiveCell : undefined}
+                                aria-label={label}
+                                onClick={() => void handleSlotClick(row, key)}
+                                className={cn(
+                                  "flex w-full min-w-0 flex-col justify-center px-3 py-2 text-left transition-[background-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                                  canInteract && "cursor-pointer hover:bg-secondary/60",
+                                  !canInteract && "cursor-default",
+                                  isAdmin && teamNum !== undefined && "pr-8",
+                                )}
+                              >
+                                <span className="text-[13px] text-muted-foreground sm:hidden">
+                                  {tr(en, zh)}
+                                </span>
+                                {teamNum !== undefined ? (
+                                  <span className="min-w-0">
+                                    <span
+                                      className={cn(
+                                        "block text-[15px] leading-tight font-bold tabular-nums",
+                                        is5515
+                                          ? "text-amber-800 dark:text-bp-gold"
+                                          : "text-foreground",
+                                      )}
+                                    >
+                                      {teamNum}
+                                    </span>
+                                    <span className="block truncate text-[13px] text-muted-foreground">
+                                      {teamMap.get(teamNum) ?? ""}
+                                    </span>
+                                  </span>
+                                ) : (
+                                  <span className="text-[15px] text-muted-foreground/60 tabular-nums">
+                                    -
+                                  </span>
+                                )}
+                              </button>
+
                               {isAdmin && teamNum !== undefined && (
                                 <button
                                   type="button"
+                                  disabled={busyTeam === teamNum}
                                   aria-label={tr(
                                     `Clear team ${teamNum}`,
                                     `移除队伍 ${teamNum}`,
                                   )}
-                                  className="rounded p-0.5 text-muted-foreground opacity-70 hover:bg-muted hover:text-destructive hover:opacity-100"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    void handleClearSlot(row.seed, key, teamNum);
-                                  }}
+                                  onClick={() =>
+                                    void handleClearSlot(row.seed, key, teamNum)
+                                  }
+                                  className="absolute top-1.5 right-1.5 z-10 inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-[color,background-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-secondary hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 >
-                                  <X className="size-3" />
+                                  <X className="size-3.5" />
                                 </button>
                               )}
                             </div>
-                            {teamNum !== undefined ? (
-                              <div className="min-w-0">
-                                <span
-                                  className={cn(
-                                    "block text-sm font-bold leading-tight tabular-nums",
-                                    is5515 && "text-bp-navy dark:text-bp-gold",
-                                  )}
-                                >
-                                  {teamNum}
-                                </span>
-                                <span className="block truncate text-[10px] text-muted-foreground">
-                                  {teamMap.get(teamNum) ?? ""}
-                                </span>
-                              </div>
-                            ) : (
-                              <span className="text-xs text-muted-foreground/60">
-                                —
-                              </span>
-                            )}
-                          </div>
-                        );
-                      })}
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </CardContent>
-          </Card>
-
-          <Card className="py-3">
-            <CardHeader className="pb-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <CardTitle className="text-sm">
-                  {tr("Declined / Unavailable", "婉拒 / 不可选队伍")} (
-                  {state.declined.length})
-                </CardTitle>
-                {isAdmin && availableTeams.length > 0 && (
-                  <div className="w-48">
-                    <Select
-                      value={declinePickerVal}
-                      onValueChange={(val) => {
-                        const num = Number(val);
-                        if (Number.isFinite(num) && num > 0) {
-                          setDeclinePickerVal("");
-                          void handleToggleDeclined(num);
-                        }
-                      }}
-                    >
-                      <SelectTrigger size="sm" className="w-full">
-                        <SelectValue>
-                          {tr("Mark declined…", "标记婉拒…")}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {availableTeams.map((t) => (
-                          <SelectItem key={t.number} value={String(t.number)}>
-                            {t.number} · {t.nickname}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
+                  );
+                })}
               </div>
-            </CardHeader>
-            <CardContent className="pt-0">
-              {state.declined.length === 0 ? (
-                <p className="text-xs text-muted-foreground">
-                  {tr("No declined teams yet.", "暂无婉拒队伍。")}
-                </p>
-              ) : (
-                <div className="flex flex-wrap gap-1.5">
-                  {state.declined.map((teamNum) =>
-                    isAdmin ? (
-                      <Button
-                        key={teamNum}
-                        type="button"
-                        size="xs"
-                        variant="destructive"
-                        disabled={busyTeam === teamNum}
-                        onClick={() => handleToggleDeclined(teamNum)}
-                        aria-label={tr(
-                          `Undo declined for ${teamNum}`,
-                          `撤销 ${teamNum} 的婉拒标记`,
-                        )}
-                      >
-                        <span className="tabular-nums font-bold">{teamNum}</span>
-                        <X className="size-3" />
-                      </Button>
-                    ) : (
-                      <Badge
-                        key={teamNum}
-                        variant="destructive"
-                        className="tabular-nums"
-                      >
-                        {teamNum}
-                      </Badge>
-                    ),
-                  )}
+            </div>
+          </section>
+
+          <section className="space-y-3 border-b border-border pb-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+              <h2 className="bp-section-title text-foreground">
+                {tr("Declined teams", "婉拒队伍")}{" "}
+                <span className="font-sans text-[15px] font-normal text-muted-foreground tabular-nums">
+                  ({state.declined.length})
+                </span>
+              </h2>
+              {isAdmin && availableTeams.length > 0 && (
+                <div className="w-48">
+                  <Select
+                    value={declinePickerVal}
+                    onValueChange={(val) => {
+                      const num = Number(val);
+                      if (Number.isFinite(num) && num > 0) {
+                        setDeclinePickerVal("");
+                        void handleToggleDeclined(num);
+                      }
+                    }}
+                  >
+                    <SelectTrigger size="sm" className="w-full text-[13px]">
+                      <SelectValue>
+                        {tr("Mark declined...", "标记婉拒...")}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableTeams.map((t) => (
+                        <SelectItem key={t.number} value={String(t.number)}>
+                          {t.number} · {t.nickname}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               )}
-            </CardContent>
-          </Card>
+            </div>
+
+            {state.declined.length === 0 ? (
+              <p className="text-[13px] text-muted-foreground">
+                {tr("No declined teams yet.", "暂无婉拒队伍。")}
+              </p>
+            ) : isAdmin ? (
+              <div className="flex flex-wrap items-center gap-2">
+                {state.declined.map((teamNum) => (
+                  <Button
+                    key={teamNum}
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="border-destructive/40 text-[13px] text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    disabled={busyTeam === teamNum}
+                    onClick={() => void handleToggleDeclined(teamNum)}
+                    aria-label={tr(
+                      `Undo declined for ${teamNum}`,
+                      `撤销 ${teamNum} 的婉拒标记`,
+                    )}
+                  >
+                    <span className="font-semibold tabular-nums">{teamNum}</span>
+                    <X className="size-3.5" />
+                  </Button>
+                ))}
+              </div>
+            ) : (
+              <p className="text-[15px] text-destructive tabular-nums">
+                {state.declined.join(", ")}
+              </p>
+            )}
+          </section>
         </div>
 
         <div

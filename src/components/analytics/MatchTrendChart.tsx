@@ -24,9 +24,9 @@ function niceMax(rawMax: number): number {
   return Math.ceil(rough / step) * step;
 }
 
-const AUTO_COLOR = "#17A398";
-const TELEOP_COLOR = "var(--chart-1)";
-const ENDGAME_COLOR = "#F5B700";
+const AUTO_COLOR = "var(--chart-1)";
+const TELEOP_COLOR = "var(--chart-3)";
+const ENDGAME_COLOR = "var(--chart-2)";
 
 export function MatchTrendChart({
   data,
@@ -44,7 +44,7 @@ export function MatchTrendChart({
     return (
       <div
         className={cn(
-          "flex h-44 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground",
+          "flex h-40 items-center justify-center border-y border-dashed border-border text-[13px] text-muted-foreground",
           className,
         )}
       >
@@ -53,14 +53,16 @@ export function MatchTrendChart({
     );
   }
 
-  const W = 560;
-  const H = 220;
-  const pad = { top: 18, right: 16, bottom: 28, left: 36 };
+  const W = 600;
+  const H = 248;
+  const pad = { top: 20, right: 16, bottom: 32, left: 42 };
   const plotW = W - pad.left - pad.right;
   const plotH = H - pad.top - pad.bottom;
 
   const maxVal = Math.max(
-    ...data.map((d) => Math.max(d.totalPts, d.autoPts + d.teleopPts + d.endgamePts)),
+    ...data.map((d) =>
+      Math.max(d.totalPts, d.autoPts + d.teleopPts + d.endgamePts),
+    ),
     median ?? 0,
     10,
   );
@@ -68,65 +70,88 @@ export function MatchTrendChart({
   const yTicks = [0, yMax / 2, yMax];
 
   const slotW = plotW / data.length;
-  const barW = Math.min(34, Math.max(10, slotW * 0.58));
+  const barW = Math.min(34, Math.max(10, slotW * 0.56));
   const xCenter = (i: number) => pad.left + slotW * i + slotW / 2;
   const yScale = (val: number) => pad.top + plotH - (val / yMax) * plotH;
 
   const totalPath = data
-    .map((d, i) => `${i === 0 ? "M" : "L"} ${xCenter(i).toFixed(1)} ${yScale(d.totalPts).toFixed(1)}`)
+    .map(
+      (d, i) =>
+        `${i === 0 ? "M" : "L"} ${xCenter(i).toFixed(1)} ${yScale(d.totalPts).toFixed(1)}`,
+    )
     .join(" ");
 
-  const labelStep = data.length > 10 ? Math.ceil(data.length / 8) : 1;
-  const activePoint = activeIdx !== null ? data[activeIdx] ?? null : null;
+  const labelStep = data.length > 9 ? Math.ceil(data.length / 8) : 1;
+  const activePoint = activeIdx !== null ? (data[activeIdx] ?? null) : null;
 
   return (
-    <div className={cn("space-y-2", className)}>
-      <div className="relative rounded-lg border bg-card p-2">
-        {activePoint && activeIdx !== null && (
-          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/80 px-2.5 py-1.5 text-xs">
-            <div className="flex items-center gap-1.5 font-semibold">
-              <span
-                className={cn(
-                  "inline-block size-2 rounded-full",
-                  activePoint.alliance === "red" ? "bg-red-500" : "bg-blue-500",
-                )}
-              />
-              <span>
-                {parseMatchLabel(
-                  activePoint.matchKey,
-                  activePoint.compLevel,
-                  activePoint.matchNumber,
-                )}
-              </span>
-              <span className="tabular-nums text-foreground">
-                · {activePoint.totalPts} {tr("pts", "分")}
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 tabular-nums text-muted-foreground">
-              <span>
-                <span className="inline-block size-1.5 rounded-full mr-1" style={{ backgroundColor: AUTO_COLOR }} />
-                {tr("Auto", "自动")} {activePoint.autoPts}
-              </span>
-              <span>
-                <span className="inline-block size-1.5 rounded-full mr-1" style={{ backgroundColor: TELEOP_COLOR }} />
-                {tr("Teleop", "手动")} {activePoint.teleopPts}
-              </span>
-              <span>
-                <span className="inline-block size-1.5 rounded-full mr-1" style={{ backgroundColor: ENDGAME_COLOR }} />
-                {tr("End", "终局")} {activePoint.endgamePts}
-              </span>
-              <span>
-                {tr("Drv", "操控")} {activePoint.driverRating}
-                {activePoint.defenseRating !== null &&
-                  ` · ${tr("Def", "防守")} ${activePoint.defenseRating}`}
-              </span>
-            </div>
-          </div>
-        )}
+    <div className={cn("space-y-3", className)}>
+      <div className="border-y border-border">
+        <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border/70 py-2 text-[13px]">
+          {activePoint ? (
+            <>
+              <div className="flex items-center gap-2 font-semibold text-foreground">
+                <span
+                  className={cn(
+                    "inline-block size-2 rounded-full",
+                    activePoint.alliance === "red"
+                      ? "bg-alliance-red"
+                      : "bg-alliance-blue",
+                  )}
+                />
+                <span className="tabular-nums">
+                  {parseMatchLabel(
+                    activePoint.matchKey,
+                    activePoint.compLevel,
+                    activePoint.matchNumber,
+                  )}
+                </span>
+                <span className="tabular-nums">
+                  {activePoint.totalPts} {tr("pts", "分")}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground tabular-nums">
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className="inline-block size-2 rounded-[2px]"
+                    style={{ backgroundColor: AUTO_COLOR }}
+                  />
+                  {tr("Auto", "自动")} {activePoint.autoPts}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className="inline-block size-2 rounded-[2px]"
+                    style={{ backgroundColor: TELEOP_COLOR }}
+                  />
+                  {tr("Teleop", "手动")} {activePoint.teleopPts}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className="inline-block size-2 rounded-[2px]"
+                    style={{ backgroundColor: ENDGAME_COLOR }}
+                  />
+                  {tr("Endgame", "终局")} {activePoint.endgamePts}
+                </span>
+                <span>
+                  {tr("Driver", "操控")} {activePoint.driverRating}
+                  {activePoint.defenseRating !== null &&
+                    `, ${tr("Defense", "防守")} ${activePoint.defenseRating}`}
+                </span>
+              </div>
+            </>
+          ) : (
+            <span className="text-muted-foreground">
+              {tr(
+                "Hover or tap a match bar to inspect point breakdown.",
+                "悬停或点击柱体查看单场得分拆解。",
+              )}
+            </span>
+          )}
+        </div>
 
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          className="h-auto w-full select-none"
+          className="h-auto w-full py-2 select-none"
           role="img"
           aria-label={tr("Match points trend chart", "单场得分趋势图")}
         >
@@ -144,11 +169,11 @@ export function MatchTrendChart({
                   strokeWidth={1}
                 />
                 <text
-                  x={pad.left - 6}
-                  y={y + 3.5}
+                  x={pad.left - 8}
+                  y={y + 4.5}
                   textAnchor="end"
                   fill="var(--muted-foreground)"
-                  fontSize="10"
+                  fontSize="13"
                   className="tabular-nums"
                 >
                   {Math.round(tick)}
@@ -169,6 +194,7 @@ export function MatchTrendChart({
             const yEndgame = yTeleop - endgameH;
             const isSelected = activeIdx === i;
             const showLabel = i % labelStep === 0 || i === data.length - 1;
+            const dimOpacity = activeIdx === null || isSelected ? 0.92 : 0.35;
 
             return (
               <g
@@ -176,7 +202,9 @@ export function MatchTrendChart({
                 className="cursor-pointer outline-none"
                 tabIndex={0}
                 onMouseEnter={() => setActiveIdx(i)}
-                onMouseLeave={() => setActiveIdx((cur) => (cur === i ? null : cur))}
+                onMouseLeave={() =>
+                  setActiveIdx((cur) => (cur === i ? null : cur))
+                }
                 onFocus={() => setActiveIdx(i)}
                 onBlur={() => setActiveIdx((cur) => (cur === i ? null : cur))}
                 onClick={() => setActiveIdx((cur) => (cur === i ? null : i))}
@@ -186,8 +214,8 @@ export function MatchTrendChart({
                   y={pad.top}
                   width={slotW}
                   height={plotH}
-                  fill={isSelected ? "var(--accent)" : "transparent"}
-                  opacity={0.45}
+                  fill={isSelected ? "var(--secondary)" : "transparent"}
+                  opacity={0.7}
                 />
                 {autoH > 0 && (
                   <rect
@@ -196,8 +224,7 @@ export function MatchTrendChart({
                     width={barW}
                     height={autoH}
                     fill={AUTO_COLOR}
-                    opacity={isSelected || activeIdx === null ? 0.9 : 0.45}
-                    rx={1.5}
+                    opacity={dimOpacity}
                   />
                 )}
                 {teleopH > 0 && (
@@ -207,8 +234,7 @@ export function MatchTrendChart({
                     width={barW}
                     height={teleopH}
                     fill={TELEOP_COLOR}
-                    opacity={isSelected || activeIdx === null ? 0.9 : 0.45}
-                    rx={1.5}
+                    opacity={dimOpacity}
                   />
                 )}
                 {endgameH > 0 && (
@@ -218,8 +244,8 @@ export function MatchTrendChart({
                     width={barW}
                     height={endgameH}
                     fill={ENDGAME_COLOR}
-                    opacity={isSelected || activeIdx === null ? 0.95 : 0.45}
-                    rx={1.5}
+                    opacity={isSelected || activeIdx === null ? 0.96 : 0.35}
+                    rx={1}
                   />
                 )}
                 {showLabel && (
@@ -227,11 +253,20 @@ export function MatchTrendChart({
                     x={cx}
                     y={H - 8}
                     textAnchor="middle"
-                    fill={isSelected ? "var(--foreground)" : "var(--muted-foreground)"}
-                    fontSize="10"
-                    fontWeight={isSelected ? 700 : 400}
+                    fill={
+                      isSelected
+                        ? "var(--foreground)"
+                        : "var(--muted-foreground)"
+                    }
+                    fontSize="13"
+                    fontWeight={isSelected ? 600 : 400}
+                    className="tabular-nums"
                   >
-                    {parseMatchLabel(point.matchKey, point.compLevel, point.matchNumber)}
+                    {parseMatchLabel(
+                      point.matchKey,
+                      point.compLevel,
+                      point.matchNumber,
+                    )}
                   </text>
                 )}
               </g>
@@ -239,40 +274,54 @@ export function MatchTrendChart({
           })}
 
           {median !== null && (
-            <g>
+            <g className="pointer-events-none">
               <line
                 x1={pad.left}
                 y1={yScale(median)}
                 x2={W - pad.right}
                 y2={yScale(median)}
-                stroke="var(--destructive)"
+                stroke="var(--alliance-red)"
                 strokeWidth={1.5}
                 strokeDasharray="5 4"
               />
               <text
                 x={W - pad.right}
-                y={Math.max(pad.top + 9, yScale(median) - 4)}
+                y={Math.max(pad.top + 12, yScale(median) - 6)}
                 textAnchor="end"
-                fill="var(--destructive)"
-                fontSize="10"
+                fill="var(--alliance-red)"
+                stroke="var(--background)"
+                strokeWidth={4}
+                paintOrder="stroke"
+                fontSize="13"
                 fontWeight={600}
                 className="tabular-nums"
               >
-                {tr("Med", "中位")} {median}
+                {tr("Median", "中位")} {median}
               </text>
             </g>
           )}
 
           {data.length > 1 && (
-            <path
-              d={totalPath}
-              fill="none"
-              stroke="var(--foreground)"
-              strokeWidth={1.75}
-              strokeLinejoin="round"
-              strokeLinecap="round"
-              className="pointer-events-none"
-            />
+            <>
+              <path
+                d={totalPath}
+                fill="none"
+                stroke="var(--background)"
+                strokeWidth={3.5}
+                strokeLinejoin="round"
+                strokeLinecap="round"
+                className="pointer-events-none"
+              />
+              <path
+                d={totalPath}
+                fill="none"
+                stroke="var(--foreground)"
+                strokeWidth={1.75}
+                strokeLinejoin="round"
+                strokeLinecap="round"
+                className="pointer-events-none"
+              />
+            </>
           )}
 
           {data.map((point, i) => (
@@ -280,7 +329,7 @@ export function MatchTrendChart({
               key={`dot-${point.matchKey}`}
               cx={xCenter(i)}
               cy={yScale(point.totalPts)}
-              r={activeIdx === i ? 4.5 : 3}
+              r={activeIdx === i ? 5 : 3.25}
               fill="var(--background)"
               stroke="var(--foreground)"
               strokeWidth={1.75}
@@ -290,32 +339,38 @@ export function MatchTrendChart({
         </svg>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px] text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block size-2.5 rounded-xs" style={{ backgroundColor: AUTO_COLOR }} />
+          <span
+            className="inline-block size-2.5 rounded-[2px]"
+            style={{ backgroundColor: AUTO_COLOR }}
+          />
           {tr("Auto", "自动")}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block size-2.5 rounded-xs" style={{ backgroundColor: TELEOP_COLOR }} />
+          <span
+            className="inline-block size-2.5 rounded-[2px]"
+            style={{ backgroundColor: TELEOP_COLOR }}
+          />
           {tr("Teleop", "手动")}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block size-2.5 rounded-xs" style={{ backgroundColor: ENDGAME_COLOR }} />
+          <span
+            className="inline-block size-2.5 rounded-[2px]"
+            style={{ backgroundColor: ENDGAME_COLOR }}
+          />
           {tr("Endgame", "终局")}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-0.5 w-3 bg-foreground" />
+          <span className="inline-block h-0.5 w-3.5 bg-foreground" />
           {tr("Total", "总分")}
         </span>
         {median !== null && (
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block w-3 border-t-2 border-dashed border-destructive" />
+          <span className="inline-flex items-center gap-1.5 tabular-nums">
+            <span className="inline-block w-3.5 border-t-2 border-dashed border-alliance-red" />
             {tr("Median", "中位数")} ({median})
           </span>
         )}
-        <span className="ml-auto hidden sm:inline">
-          {tr("Hover or tap a match bar", "悬停或点击柱体查看详情")}
-        </span>
       </div>
     </div>
   );
@@ -338,7 +393,7 @@ export function Sparkline({
     return (
       <div
         className={cn(
-          "flex h-16 items-center justify-center rounded-md border border-dashed text-xs text-muted-foreground",
+          "flex h-16 items-center justify-center bg-secondary/40 text-[13px] text-muted-foreground",
           className,
         )}
       >
@@ -361,7 +416,10 @@ export function Sparkline({
   const yPos = (val: number) => padY + plotH - (val / yMax) * plotH;
 
   const linePath = data
-    .map((d, i) => `${i === 0 ? "M" : "L"} ${xPos(i).toFixed(1)} ${yPos(d.totalPts).toFixed(1)}`)
+    .map(
+      (d, i) =>
+        `${i === 0 ? "M" : "L"} ${xPos(i).toFixed(1)} ${yPos(d.totalPts).toFixed(1)}`,
+    )
     .join(" ");
   const areaPath =
     data.length > 1
@@ -375,19 +433,27 @@ export function Sparkline({
       role="img"
       aria-label={tr("Match score sparkline", "得分趋势折线图")}
     >
+      <line
+        x1={padX}
+        y1={padY + plotH}
+        x2={W - padX}
+        y2={padY + plotH}
+        stroke="var(--border)"
+        strokeWidth={1}
+      />
       {median != null && (
         <line
           x1={padX}
           y1={yPos(median)}
           x2={W - padX}
           y2={yPos(median)}
-          stroke="var(--destructive)"
+          stroke="var(--alliance-red)"
           strokeWidth={1}
           strokeDasharray="4 3"
           opacity={0.75}
         />
       )}
-      {areaPath && <path d={areaPath} fill={color} opacity={0.14} />}
+      {areaPath && <path d={areaPath} fill={color} opacity={0.12} />}
       {data.length > 1 && (
         <path
           d={linePath}
@@ -404,9 +470,9 @@ export function Sparkline({
           cx={xPos(i)}
           cy={yPos(point.totalPts)}
           r={2.8}
-          fill="var(--card)"
+          fill="var(--background)"
           stroke={color}
-          strokeWidth={1.6}
+          strokeWidth={1.75}
         >
           <title>
             {`${parseMatchLabel(point.matchKey, point.compLevel, point.matchNumber)}: ${point.totalPts} ${tr("pts", "分")}`}

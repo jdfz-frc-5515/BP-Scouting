@@ -12,10 +12,8 @@ import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { FieldInput, RatingRow } from "@/components/scout/Stepper";
 import { SuperNotesPanel } from "@/components/scout/SuperNotesPanel";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -195,8 +193,8 @@ function MatchScoutForm({
       clearDraft(draftKey);
       toast.warning(
         tr(
-          "Offline — report queued for auto-sync",
-          "网络断开 — 报告已加入队列，联网后自动同步",
+          "Offline: report queued for auto-sync",
+          "网络断开，报告已加入队列，联网后自动同步",
         ),
       );
       onDone();
@@ -228,8 +226,8 @@ function MatchScoutForm({
         clearDraft(draftKey);
         toast.warning(
           tr(
-            "Offline — report queued for auto-sync",
-            "网络断开 — 报告已加入队列，联网后自动同步",
+            "Offline: report queued for auto-sync",
+            "网络断开，报告已加入队列，联网后自动同步",
           ),
         );
         onDone();
@@ -244,38 +242,42 @@ function MatchScoutForm({
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-2">
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-lg font-bold">
-              {matchLabel} ·{" "}
-              <span
-                className={cn(
-                  "tabular-nums",
-                  report.alliance === "red"
-                    ? "text-red-600 dark:text-red-400"
-                    : "text-blue-600 dark:text-blue-400",
-                )}
-              >
-                {report.teamNumber}
-              </span>
-            </h1>
-            {report.claimRole === "secondary" && (
-              <Badge variant="outline">
-                {tr("2nd-check", "复核/训练")}
-              </Badge>
-            )}
-            {isEditMode && (
-              <Badge variant="secondary">{tr("Editing", "管理员编辑")}</Badge>
-            )}
-          </div>
-          {nickname && (
-            <p className="text-sm text-muted-foreground">{nickname}</p>
+          <h1 className="font-display text-[clamp(1.75rem,3vw,2.25rem)] leading-[1.1] font-bold tracking-[-0.03em] text-foreground tabular-nums">
+            {matchLabel}{" "}
+            <span
+              className={cn(
+                report.alliance === "red"
+                  ? "text-alliance-red"
+                  : "text-alliance-blue",
+              )}
+            >
+              {report.teamNumber}
+            </span>
+          </h1>
+          {(nickname || report.claimRole === "secondary" || isEditMode) && (
+            <p className="mt-1.5 text-[13px] text-muted-foreground">
+              {[
+                nickname,
+                report.claimRole === "secondary"
+                  ? tr("2nd-check", "复核/训练")
+                  : null,
+                isEditMode ? tr("Editing", "管理员编辑") : null,
+              ]
+                .filter(Boolean)
+                .join(", ")}
+            </p>
           )}
         </div>
         {isEditMode ? (
-          <Button type="button" variant="ghost" size="sm" onClick={onDone}>
+          <Button
+            type="button"
+            variant="ghost"
+            className="h-9 px-3 text-[13px]"
+            onClick={onDone}
+          >
             {tr("Cancel", "取消")}
           </Button>
         ) : (
@@ -283,7 +285,7 @@ function MatchScoutForm({
             <Button
               type="button"
               variant="ghost"
-              size="sm"
+              className="h-9 px-3 text-[13px]"
               disabled={busy}
               onClick={() => {
                 clearDraft(draftKey);
@@ -294,18 +296,17 @@ function MatchScoutForm({
             </Button>
           )
         )}
-      </div>
+      </header>
 
       {fromDraft && !isEditMode && (
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-bp-gold/50 bg-bp-gold/10 px-3 py-2 text-xs">
-          <span>
+        <div className="flex items-center justify-between gap-3 border-l-2 border-l-bp-gold bg-bp-gold/10 px-3.5 py-2.5 text-[13px]">
+          <span className="text-foreground">
             {tr("Draft restored from this device.", "已恢复本机暂存草稿。")}
           </span>
           <Button
             type="button"
             variant="ghost"
-            size="sm"
-            className="h-7 px-2 text-xs"
+            className="h-8 px-2.5 text-[13px]"
             onClick={resetToServer}
           >
             {tr("Reset", "重置")}
@@ -313,73 +314,95 @@ function MatchScoutForm({
         </div>
       )}
 
-      <div className="grid grid-cols-4 gap-1.5 rounded-lg border bg-muted/40 p-2 text-center text-xs tabular-nums">
-        <div>
-          <p className="text-muted-foreground">{tr("Auto", "自动")}</p>
-          <p className="font-semibold">{points.auto}</p>
-        </div>
-        <div>
-          <p className="text-muted-foreground">{tr("Teleop", "手动")}</p>
-          <p className="font-semibold">{points.teleop}</p>
-        </div>
-        <div>
-          <p className="text-muted-foreground">{tr("End", "终局")}</p>
-          <p className="font-semibold">{points.endgame}</p>
-        </div>
-        <div>
-          <p className="text-muted-foreground">{tr("Total", "总分")}</p>
-          <p className="font-bold text-primary">{points.total}</p>
+      <div className="sticky top-15 z-20 -mx-4 border-t border-b border-border bg-background/95 backdrop-blur-sm sm:mx-0 sm:rounded-lg sm:border">
+        <div className="grid grid-cols-4 divide-x divide-border text-center tabular-nums">
+          <div className="px-2 py-2.5">
+            <p className="text-[13px] text-muted-foreground">
+              {tr("Auto", "自动")}
+            </p>
+            <p className="font-display text-[1.25rem] leading-tight font-semibold text-foreground">
+              {points.auto}
+            </p>
+          </div>
+          <div className="px-2 py-2.5">
+            <p className="text-[13px] text-muted-foreground">
+              {tr("Teleop", "手动")}
+            </p>
+            <p className="font-display text-[1.25rem] leading-tight font-semibold text-foreground">
+              {points.teleop}
+            </p>
+          </div>
+          <div className="px-2 py-2.5">
+            <p className="text-[13px] text-muted-foreground">
+              {tr("Endgame", "终局")}
+            </p>
+            <p className="font-display text-[1.25rem] leading-tight font-semibold text-foreground">
+              {points.endgame}
+            </p>
+          </div>
+          <div className="px-2 py-2.5">
+            <p className="text-[13px] text-muted-foreground">
+              {tr("Total", "总分")}
+            </p>
+            <p className="font-display text-[1.25rem] leading-tight font-bold text-primary">
+              {points.total}
+            </p>
+          </div>
         </div>
       </div>
 
-      {matchSections.map((section, idx) => (
-        <div key={section.key} className="space-y-5">
-          {idx > 0 && <Separator />}
-          <section className="space-y-3">
-            <h2 className="font-semibold">{localize(section.label)}</h2>
-            {section.fields.map((field) => (
-              <FieldInput
-                key={field.key}
-                field={field}
-                value={metrics[field.key]}
-                onChange={(next) =>
-                  setMetrics((prev) => ({ ...prev, [field.key]: next }))
-                }
-              />
-            ))}
-            {section.key === "auto" && (
-              <Textarea
-                placeholder={tr("Auto notes", "自动阶段备注")}
-                value={autoNotes}
-                onChange={(e) => setAutoNotes(e.target.value)}
-              />
-            )}
-            {section.key === "teleop" && (
-              <>
-                <label className="flex min-h-12 cursor-pointer items-center justify-between rounded-lg border px-3 py-2.5">
-                  <span className="text-sm font-medium">
-                    {tr("Played defense", "参与防守")}
-                  </span>
-                  <Switch
-                    checked={playedDefense}
-                    onCheckedChange={setPlayedDefense}
-                  />
-                </label>
-                <Textarea
-                  placeholder={tr("Teleop notes", "手动阶段备注")}
-                  value={teleopNotes}
-                  onChange={(e) => setTeleopNotes(e.target.value)}
+      {matchSections.map((section) => (
+        <section
+          key={section.key}
+          className="space-y-4 border-t border-border pt-6"
+        >
+          <h2 className="bp-section-title text-foreground">
+            {localize(section.label)}
+          </h2>
+          {section.fields.map((field) => (
+            <FieldInput
+              key={field.key}
+              field={field}
+              value={metrics[field.key]}
+              onChange={(next) =>
+                setMetrics((prev) => ({ ...prev, [field.key]: next }))
+              }
+            />
+          ))}
+          {section.key === "auto" && (
+            <Textarea
+              className="text-[15px] md:text-[15px]"
+              placeholder={tr("Auto notes", "自动阶段备注")}
+              value={autoNotes}
+              onChange={(e) => setAutoNotes(e.target.value)}
+            />
+          )}
+          {section.key === "teleop" && (
+            <>
+              <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-lg border border-border bg-card px-3.5 py-2.5 transition-[background-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-secondary/50">
+                <span className="text-[15px] font-medium text-foreground">
+                  {tr("Played defense", "参与防守")}
+                </span>
+                <Switch
+                  checked={playedDefense}
+                  onCheckedChange={setPlayedDefense}
                 />
-              </>
-            )}
-          </section>
-        </div>
+              </label>
+              <Textarea
+                className="text-[15px] md:text-[15px]"
+                placeholder={tr("Teleop notes", "手动阶段备注")}
+                value={teleopNotes}
+                onChange={(e) => setTeleopNotes(e.target.value)}
+              />
+            </>
+          )}
+        </section>
       ))}
 
-      <Separator />
-
-      <section className="space-y-3">
-        <h2 className="font-semibold">{tr("Ratings & tags", "评分与标签")}</h2>
+      <section className="space-y-4 border-t border-border pt-6">
+        <h2 className="bp-section-title text-foreground">
+          {tr("Ratings and tags", "评分与标签")}
+        </h2>
         <RatingRow
           label={tr("Driver rating", "操作手评分")}
           value={driverRating}
@@ -392,24 +415,18 @@ function MatchScoutForm({
             onChange={setDefenseRating}
           />
         )}
-        <div className="space-y-1.5">
-          <Label className="text-sm">{tr("Tags", "标签")}</Label>
-          <div className="flex flex-wrap gap-1.5">
+        <div className="space-y-2">
+          <Label className="text-[13px] font-medium text-foreground">
+            {tr("Tags", "标签")}
+          </Label>
+          <div className="flex flex-wrap gap-2">
             {gameTags.map((tag) => {
               const active = selectedTags.includes(tag.key);
               return (
-                <Badge
+                <button
                   key={tag.key}
-                  variant={active ? "default" : "outline"}
-                  className={cn(
-                    "cursor-pointer px-3 py-1.5 text-sm",
-                    active &&
-                      tag.sentiment === "neg" &&
-                      "bg-destructive text-white hover:bg-destructive/90",
-                    active &&
-                      tag.sentiment === "pos" &&
-                      "bg-emerald-600 text-white hover:bg-emerald-700",
-                  )}
+                  type="button"
+                  aria-pressed={active}
                   onClick={() =>
                     setSelectedTags((prev) =>
                       active
@@ -417,9 +434,19 @@ function MatchScoutForm({
                         : [...prev, tag.key],
                     )
                   }
+                  className={cn(
+                    "min-h-9 rounded-md border px-3 py-1.5 text-[13px] font-medium transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2",
+                    active
+                      ? tag.sentiment === "neg"
+                        ? "border-destructive bg-destructive text-white"
+                        : tag.sentiment === "pos"
+                          ? "border-emerald-600 bg-emerald-600 text-white"
+                          : "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card text-foreground hover:bg-secondary",
+                  )}
                 >
                   {localize(tag.label)}
-                </Badge>
+                </button>
               );
             })}
           </div>
@@ -428,12 +455,12 @@ function MatchScoutForm({
 
       <Button
         type="button"
-        className="h-12 w-full text-base"
+        className="h-12 w-full text-[15px] font-semibold"
         disabled={busy}
         onClick={() => void submit()}
       >
         {busy
-          ? tr("Submitting…", "提交中…")
+          ? tr("Submitting...", "提交中...")
           : isEditMode
             ? tr("Save changes", "保存修改")
             : tr(
@@ -481,7 +508,7 @@ export function MatchScout() {
 
   if (event === null) {
     return (
-      <p className="text-muted-foreground">
+      <p className="text-[15px] text-muted-foreground">
         {tr("No active event.", "当前无激活赛事。")}
       </p>
     );
@@ -491,14 +518,14 @@ export function MatchScout() {
   }
   if (board === null) {
     return (
-      <div className="mx-auto max-w-md space-y-3">
-        <p className="text-sm text-muted-foreground">
+      <div className="mx-auto max-w-2xl space-y-4">
+        <p className="text-[15px] text-muted-foreground">
           {tr("Match not found.", "未找到该场次。")}
         </p>
         <Button
           nativeButton={false}
           variant="outline"
-          size="sm"
+          className="h-9 px-3 text-[13px]"
           render={<Link to="/matches" />}
         >
           {tr("Back to matches", "返回赛程")}
@@ -549,53 +576,184 @@ export function MatchScout() {
   const slotNickname = (teamNumber: number) =>
     board.slots.find((s) => s.teamNumber === teamNumber)?.nickname ?? null;
 
+  const redSlots = board.slots.filter((s) => s.alliance === "red");
+  const blueSlots = board.slots.filter((s) => s.alliance === "blue");
+
+  const renderAllianceColumn = (
+    title: string,
+    alliance: "red" | "blue",
+    slots: typeof board.slots,
+  ) => (
+    <section>
+      <h2
+        className={cn(
+          "bp-section-title border-b-2 pb-2",
+          alliance === "red"
+            ? "border-alliance-red text-alliance-red"
+            : "border-alliance-blue text-alliance-blue",
+        )}
+      >
+        {title}
+      </h2>
+      <div className="divide-y divide-border border-b border-border">
+        {slots.map((s) => {
+          const primary = s.primaryReport;
+          const is5515 = s.teamNumber === TEAM_NUMBER;
+          const alreadyMineSubmitted = s.myReport?.status === "submitted";
+          const canClaimPrimary = !primary && !alreadyMineSubmitted;
+          const canClaimSecondary = !alreadyMineSubmitted;
+          const canClaim = secondaryMode ? canClaimSecondary : canClaimPrimary;
+          const stuckClaims = [
+            ...(primary && primary.status === "claimed" ? [primary] : []),
+            ...s.secondaryReports.filter((r) => r.status === "claimed"),
+          ];
+
+          return (
+            <div
+              key={s.teamNumber}
+              className={cn(
+                "space-y-2 border-l-2 py-3.5 pl-3",
+                is5515 ? "border-l-bp-gold" : "border-l-transparent",
+              )}
+            >
+              <button
+                type="button"
+                disabled={busy || !canClaim}
+                onClick={() => void claim(s.teamNumber)}
+                className="flex w-full items-center justify-between gap-3 text-left transition-[opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-65"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-baseline gap-2">
+                    <span className="font-display text-[1.25rem] leading-tight font-bold text-foreground tabular-nums">
+                      {s.teamNumber}
+                    </span>
+                    {is5515 && (
+                      <span className="text-[13px] font-semibold text-amber-800 dark:text-bp-gold">
+                        5515
+                      </span>
+                    )}
+                  </div>
+                  {s.nickname && (
+                    <p className="truncate text-[13px] text-muted-foreground">
+                      {s.nickname}
+                    </p>
+                  )}
+                </div>
+                <span
+                  className={cn(
+                    "shrink-0 text-[13px] font-medium",
+                    canClaim && !primary
+                      ? "text-primary"
+                      : "text-muted-foreground",
+                  )}
+                >
+                  {alreadyMineSubmitted
+                    ? tr("Submitted by you", "你已提交")
+                    : !primary
+                      ? tr("Open", "空闲")
+                      : `${primary.status === "submitted" ? tr("Done", "已交") : tr("Claimed", "已占")} · ${primary.scoutName}`}
+                </span>
+              </button>
+
+              {(s.secondaryReports.length > 0 ||
+                (isAdmin && stuckClaims.length > 0)) && (
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[13px] text-muted-foreground">
+                  <div className="min-w-0 space-y-0.5">
+                    {s.secondaryReports.map((r) => (
+                      <p key={r._id} className="truncate">
+                        {tr("2nd", "复核")}: {r.scoutName} (
+                        {r.status === "submitted"
+                          ? tr("done", "已交")
+                          : tr("claimed", "已占")}
+                        )
+                      </p>
+                    ))}
+                  </div>
+                  {isAdmin && stuckClaims.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {stuckClaims.map((claimDoc) => (
+                        <Button
+                          key={claimDoc._id}
+                          type="button"
+                          variant="outline"
+                          disabled={busy}
+                          className="h-8 px-2.5 text-[13px]"
+                          onClick={() => void release(claimDoc._id)}
+                        >
+                          {tr("Release", "释放")} {claimDoc.scoutName}
+                        </Button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+
   return (
-    <div className="mx-auto max-w-md space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <Button
-          nativeButton={false}
-          variant="ghost"
-          size="sm"
-          className="gap-1 px-2"
-          render={<Link to="/matches" />}
+    <div
+      className={cn(
+        "mx-auto space-y-6",
+        activeReportId && tab === "scout" ? "max-w-xl" : "max-w-2xl",
+      )}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          to="/matches"
+          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground transition-[color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-foreground"
         >
           <ArrowLeft className="size-4" />
           {tr("Matches", "赛程")}
-        </Button>
-        <div className="flex gap-1 rounded-lg border bg-muted/40 p-1">
-          <Button
+        </Link>
+        <div
+          role="tablist"
+          aria-label={tr("Match workspace", "比赛工作区")}
+          className="bp-segmented"
+        >
+          <button
             type="button"
-            size="sm"
-            variant={tab === "scout" ? "default" : "ghost"}
-            className="h-7 gap-1 px-2.5 text-xs"
+            role="tab"
+            data-active={tab === "scout"}
+            aria-selected={tab === "scout"}
+            className="bp-segmented-item gap-1.5 px-3 text-[13px]"
             onClick={() => setTab("scout")}
           >
-            <ClipboardList className="size-3.5" />
-            {tr("Scout", "记录")}
-          </Button>
-          <Button
+            <ClipboardList className="size-4" />
+            {tr("Robot scouting", "比赛记录")}
+          </button>
+          <button
             type="button"
-            size="sm"
-            variant={tab === "super" ? "default" : "ghost"}
-            className="h-7 gap-1 px-2.5 text-xs"
+            role="tab"
+            data-active={tab === "super"}
+            aria-selected={tab === "super"}
+            className="bp-segmented-item gap-1.5 px-3 text-[13px]"
             onClick={() => setTab("super")}
           >
-            <StickyNote className="size-3.5" />
-            {tr("Super Notes", "观察笔记")}
-          </Button>
+            <StickyNote className="size-4" />
+            {tr("Super notes", "观察笔记")}
+          </button>
         </div>
       </div>
 
       {tab === "super" ? (
-        <SuperNotesPanel
-          eventId={event._id}
-          matchKey={matchKey}
-          redTeams={board.match.redTeams}
-          blueTeams={board.match.blueTeams}
-          matchLabel={matchLabel}
-        />
+        <div className="space-y-4">
+          <h1 className="font-display text-[clamp(1.75rem,3vw,2.25rem)] leading-[1.1] font-bold tracking-[-0.03em] text-foreground tabular-nums">
+            {matchLabel}
+          </h1>
+          <SuperNotesPanel
+            eventId={event._id}
+            matchKey={matchKey}
+            redTeams={board.match.redTeams}
+            blueTeams={board.match.blueTeams}
+            matchLabel={matchLabel}
+          />
+        </div>
       ) : isEditMode && !isAdmin ? (
-        <div className="space-y-2 rounded-lg border p-4 text-sm">
+        <div className="space-y-3 border-t border-b border-border py-6 text-[15px]">
           <p className="font-medium text-destructive">
             {tr(
               "Only admins can edit submitted reports.",
@@ -604,8 +762,10 @@ export function MatchScout() {
           </p>
           <Button
             variant="outline"
-            size="sm"
-            onClick={() => void navigate(`/matches/${encodeURIComponent(matchKey)}`)}
+            className="h-9 px-3 text-[13px]"
+            onClick={() =>
+              void navigate(`/matches/${encodeURIComponent(matchKey)}`)
+            }
           >
             {tr("Back to match", "返回该场次")}
           </Button>
@@ -614,7 +774,7 @@ export function MatchScout() {
         activeReport === undefined ? (
           <Skeleton className="h-72 w-full" />
         ) : activeReport === null ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-[15px] text-muted-foreground">
             {tr("Report not found.", "未找到该报告。")}
           </p>
         ) : (
@@ -636,127 +796,62 @@ export function MatchScout() {
           />
         )
       ) : (
-        <div className="space-y-4">
-          <div>
-            <h1 className="text-lg font-bold">
-              {matchLabel} · {tr("pick a robot", "选择队伍")}
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              {secondaryMode
-                ? tr(
-                    "2nd-check / training mode: co-scout without blocking primary.",
-                    "复核/训练模式：可多人同时记录，不影响主认领。",
-                  )
-                : tr(
-                    "Primary mode: one scout locks each robot.",
-                    "主记录模式：每台机器人仅限一名记录员认领。",
-                  )}
-            </p>
-          </div>
-
-          <label className="flex cursor-pointer items-center justify-between rounded-lg border bg-card px-3 py-2.5">
+        <div className="space-y-6">
+          <header className="space-y-4">
             <div>
-              <p className="text-sm font-medium">
-                {tr("2nd-check / Training mode", "复核 / 训练模式")}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {tr("Save as secondary report", "作为辅助复核报告提交")}
+              <h1 className="font-display text-[clamp(1.75rem,3vw,2.25rem)] leading-[1.1] font-bold tracking-[-0.03em] text-foreground tabular-nums">
+                {matchLabel}: {tr("Choose a robot", "选择队伍")}
+              </h1>
+              <p className="mt-1.5 text-[13px] text-muted-foreground">
+                {secondaryMode
+                  ? tr(
+                      "2nd-check / training mode: co-scout without blocking primary.",
+                      "复核/训练模式：可多人同时记录，不影响主认领。",
+                    )
+                  : tr(
+                      "Primary mode: one scout locks each robot.",
+                      "主记录模式：每台机器人仅限一名记录员认领。",
+                    )}
               </p>
             </div>
-            <Switch
-              checked={secondaryMode}
-              onCheckedChange={setSecondaryMode}
-            />
-          </label>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            {board.slots.map((s) => {
-              const primary = s.primaryReport;
-              const is5515 = s.teamNumber === TEAM_NUMBER;
-              const alreadyMineSubmitted = s.myReport?.status === "submitted";
-              const canClaimPrimary = !primary && !alreadyMineSubmitted;
-              const canClaimSecondary = !alreadyMineSubmitted;
-              const canClaim = secondaryMode
-                ? canClaimSecondary
-                : canClaimPrimary;
+            <div
+              role="group"
+              aria-label={tr("Claim mode", "认领模式")}
+              className="bp-segmented flex w-full sm:w-auto sm:inline-flex"
+            >
+              <button
+                type="button"
+                data-active={!secondaryMode}
+                aria-pressed={!secondaryMode}
+                className="bp-segmented-item px-4 text-[13px]"
+                onClick={() => setSecondaryMode(false)}
+              >
+                {tr("Primary", "主记录")}
+              </button>
+              <button
+                type="button"
+                data-active={secondaryMode}
+                aria-pressed={secondaryMode}
+                className="bp-segmented-item px-4 text-[13px]"
+                onClick={() => setSecondaryMode(true)}
+              >
+                {tr("2nd-check / Training", "复核 / 训练")}
+              </button>
+            </div>
+          </header>
 
-              const stuckClaims = [
-                ...(primary && primary.status === "claimed" ? [primary] : []),
-                ...s.secondaryReports.filter((r) => r.status === "claimed"),
-              ];
-
-              return (
-                <div
-                  key={s.teamNumber}
-                  className={cn(
-                    "flex flex-col gap-1.5 rounded-xl border bg-card p-2",
-                    s.alliance === "red"
-                      ? "border-red-500/45"
-                      : "border-blue-500/45",
-                    is5515 && "ring-2 ring-bp-gold/70",
-                  )}
-                >
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    disabled={busy || !canClaim}
-                    onClick={() => void claim(s.teamNumber)}
-                    className="flex h-auto min-h-20 w-full flex-col items-center justify-center gap-0.5 px-1.5 py-2 whitespace-normal disabled:opacity-75"
-                  >
-                    <span className="flex items-center gap-1 text-lg font-bold tabular-nums">
-                      {s.teamNumber}
-                      {is5515 && (
-                        <Badge className="h-4 px-1 text-[10px]">5515</Badge>
-                      )}
-                    </span>
-                    {s.nickname && (
-                      <span className="max-w-full truncate text-xs text-muted-foreground">
-                        {s.nickname}
-                      </span>
-                    )}
-                    <span className="text-[11px] font-medium text-muted-foreground">
-                      {alreadyMineSubmitted
-                        ? tr("Submitted by you", "你已提交")
-                        : !primary
-                          ? tr("Primary: Open", "主认领：空闲")
-                          : `${primary.status === "submitted" ? tr("Done", "已交") : tr("Claimed", "已占")} · ${primary.scoutName}`}
-                    </span>
-                  </Button>
-
-                  {s.secondaryReports.length > 0 && (
-                    <div className="space-y-0.5 border-t pt-1 text-[11px] text-muted-foreground">
-                      {s.secondaryReports.map((r) => (
-                        <p key={r._id} className="truncate">
-                          {tr("2nd", "复核")}: {r.scoutName} (
-                          {r.status === "submitted"
-                            ? tr("done", "已交")
-                            : tr("claimed", "已占")}
-                          )
-                        </p>
-                      ))}
-                    </div>
-                  )}
-
-                  {isAdmin && stuckClaims.length > 0 && (
-                    <div className="flex flex-col gap-1 border-t pt-1">
-                      {stuckClaims.map((claimDoc) => (
-                        <Button
-                          key={claimDoc._id}
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={busy}
-                          className="h-7 text-xs"
-                          onClick={() => void release(claimDoc._id)}
-                        >
-                          {tr("Release", "释放")} {claimDoc.scoutName}
-                        </Button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+          <div className="grid gap-8 sm:grid-cols-2">
+            {renderAllianceColumn(
+              tr("Red alliance", "红方联盟"),
+              "red",
+              redSlots,
+            )}
+            {renderAllianceColumn(
+              tr("Blue alliance", "蓝方联盟"),
+              "blue",
+              blueSlots,
+            )}
           </div>
         </div>
       )}

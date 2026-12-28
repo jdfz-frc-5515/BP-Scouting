@@ -1,4 +1,4 @@
-import { AlertTriangle, Ban, Check, Sparkles } from "lucide-react";
+import { AlertTriangle, Ban, Check } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
   DEFAULT_PARTNER_WEIGHTS,
@@ -7,9 +7,7 @@ import {
   type PartnerWeights,
   type TeamStats,
 } from "../../../convex/lib/analytics";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -63,8 +61,8 @@ const PRESETS: {
   },
   {
     id: "offense",
-    en: "Offense Heavy",
-    zh: "强进攻",
+    en: "Offense",
+    zh: "进攻",
     weights: {
       auto: 0.25,
       teleop: 0.4,
@@ -76,8 +74,8 @@ const PRESETS: {
   },
   {
     id: "endgame",
-    en: "Endgame / Climb",
-    zh: "终局爬升",
+    en: "Endgame",
+    zh: "终局",
     weights: {
       auto: 0.1,
       teleop: 0.15,
@@ -89,8 +87,8 @@ const PRESETS: {
   },
   {
     id: "defense",
-    en: "2nd Pick Defense",
-    zh: "二轮防守",
+    en: "Defense",
+    zh: "防守",
     weights: {
       auto: 0.05,
       teleop: 0.1,
@@ -111,18 +109,16 @@ const WEIGHT_KEYS: { key: keyof PartnerWeights; en: string; zh: string }[] = [
   { key: "synergy", en: "Synergy", zh: "互补度" },
 ];
 
-function tierBadgeClass(tier: string | null): string {
+function tierTextClass(tier: string | null): string {
   switch (tier?.toLowerCase()) {
     case "tier 1":
-      return "bg-bp-gold text-bp-navy border-bp-gold/60";
+      return "font-semibold text-amber-800 dark:text-bp-gold";
     case "tier 2":
-      return "bg-bp-blue/15 text-bp-blue border-bp-blue/30";
-    case "tier 3":
-      return "bg-secondary text-secondary-foreground border-border";
+      return "font-medium text-primary";
     case "dnp":
-      return "bg-destructive/15 text-destructive border-destructive/30";
+      return "font-medium text-destructive";
     default:
-      return "bg-muted text-muted-foreground border-border";
+      return "text-muted-foreground";
   }
 }
 
@@ -147,7 +143,9 @@ export function PartnerRankerPanel({
   priorK = 3,
 }: PartnerRankerPanelProps) {
   const { tr } = useI18n();
-  const [weights, setWeights] = useState<PartnerWeights>(DEFAULT_PARTNER_WEIGHTS);
+  const [weights, setWeights] = useState<PartnerWeights>(
+    DEFAULT_PARTNER_WEIGHTS,
+  );
   const [hideDnp, setHideDnp] = useState(true);
   const [showWeights, setShowWeights] = useState(false);
 
@@ -182,18 +180,35 @@ export function PartnerRankerPanel({
         hideDnp,
         priorK,
       }),
-    [rankerInputs, captainTeamNumber, weights, excludedTeamNumbers, hideDnp, priorK],
+    [
+      rankerInputs,
+      captainTeamNumber,
+      weights,
+      excludedTeamNumbers,
+      hideDnp,
+      priorK,
+    ],
   );
 
   // Reuse predictMatch's blendRobot output to mirror captain phase gaps exactly.
   const captainProfile = useMemo(() => {
     if (rankerInputs.length === 0) return null;
-    const allProj = predictMatch({ red: rankerInputs, blue: [], priorK }).red.robots;
+    const allProj = predictMatch({ red: rankerInputs, blue: [], priorK }).red
+      .robots;
     const capProj = allProj.find((r) => r.teamNumber === captainTeamNumber);
     if (!capProj) return null;
-    const zAuto = normValue(allProj.map((p) => p.auto), capProj.auto);
-    const zTeleop = normValue(allProj.map((p) => p.teleop), capProj.teleop);
-    const zEndgame = normValue(allProj.map((p) => p.endgame), capProj.endgame);
+    const zAuto = normValue(
+      allProj.map((p) => p.auto),
+      capProj.auto,
+    );
+    const zTeleop = normValue(
+      allProj.map((p) => p.teleop),
+      capProj.teleop,
+    );
+    const zEndgame = normValue(
+      allProj.map((p) => p.endgame),
+      capProj.endgame,
+    );
     const rawGaps = {
       auto: Math.max(0, 1 - zAuto),
       teleop: Math.max(0, 1 - zTeleop),
@@ -208,13 +223,20 @@ export function PartnerRankerPanel({
             endgame: rawGaps.endgame / gapSum,
           }
         : { auto: 1 / 3, teleop: 1 / 3, endgame: 1 / 3 };
-    return { proj: capProj, zAuto, zTeleop, zEndgame, gaps };
+    const topGapKey = (["auto", "teleop", "endgame"] as const).reduce(
+      (best, key) => (gaps[key] > gaps[best] ? key : best),
+      "auto",
+    );
+    return { proj: capProj, zAuto, zTeleop, zEndgame, gaps, topGapKey };
   }, [rankerInputs, captainTeamNumber, priorK]);
 
   const translateReason = (reason: string): string => {
-    if (reason === "Complements auto") return tr("Complements auto", "互补自动");
-    if (reason === "Complements teleop") return tr("Complements teleop", "互补手动");
-    if (reason === "Complements endgame") return tr("Complements endgame", "互补终局");
+    if (reason === "Complements auto")
+      return tr("Complements auto", "互补自动");
+    if (reason === "Complements teleop")
+      return tr("Complements teleop", "互补手动");
+    if (reason === "Complements endgame")
+      return tr("Complements endgame", "互补终局");
     if (reason === "Reliable climb") return tr("Reliable climb", "爬升稳定");
     if (reason === "Consistent") return tr("Consistent", "发挥稳定");
     if (reason === "Defense option") return tr("Defense option", "防守选项");
@@ -228,25 +250,36 @@ export function PartnerRankerPanel({
   const captainTeam = teamMap.get(captainTeamNumber);
   const has5515 = teamMap.has(TEAM_NUMBER);
   const isCaptainAvailable =
-    captainTeam !== undefined && !excludedTeamNumbers.includes(captainTeamNumber);
+    captainTeam !== undefined &&
+    !excludedTeamNumbers.includes(captainTeamNumber);
 
   const activePresetId = PRESETS.find((p) =>
-    WEIGHT_KEYS.every((k) => Math.abs(p.weights[k.key] - weights[k.key]) < 0.001),
+    WEIGHT_KEYS.every(
+      (k) => Math.abs(p.weights[k.key] - weights[k.key]) < 0.001,
+    ),
   )?.id;
 
-  return (
-    <Card className="flex flex-col">
-      <CardHeader className="space-y-3 pb-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="flex items-center gap-1.5 text-base">
-            <Sparkles className="size-4 text-bp-gold" />
-            {tr("Captain Partner Ranker", "队长搭档评分")}
-          </CardTitle>
-          <Badge variant="secondary" className="tabular-nums">
-            {ranked.length} {tr("avail", "可选")}
-          </Badge>
-        </div>
+  const phaseName = (key: "auto" | "teleop" | "endgame") => {
+    if (key === "auto") return tr("Auto", "自动");
+    if (key === "teleop") return tr("Teleop", "手动");
+    return tr("Endgame", "终局");
+  };
 
+  return (
+    <section
+      aria-label={tr("Captain partner ranker", "队长搭档评分")}
+      className="space-y-4 lg:border-l lg:border-border lg:pl-6"
+    >
+      <div className="flex items-baseline justify-between gap-2 border-b border-border pb-3">
+        <h2 className="bp-section-title text-foreground">
+          {tr("Captain partner ranker", "队长搭档评分")}
+        </h2>
+        <span className="text-[13px] text-muted-foreground tabular-nums">
+          {ranked.length} {tr("available", "可选")}
+        </span>
+      </div>
+
+      <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="min-w-44 flex-1">
             <Select
@@ -256,7 +289,7 @@ export function PartnerRankerPanel({
                 if (Number.isFinite(num) && num > 0) onCaptainChange(num);
               }}
             >
-              <SelectTrigger className="w-full">
+              <SelectTrigger className="w-full text-[13px]">
                 <SelectValue>
                   {captainTeam
                     ? `${captainTeam.number} · ${captainTeam.nickname}`
@@ -279,12 +312,13 @@ export function PartnerRankerPanel({
               size="sm"
               variant={captainTeamNumber === TEAM_NUMBER ? "default" : "outline"}
               className={cn(
+                "text-[13px] tabular-nums",
                 captainTeamNumber === TEAM_NUMBER &&
-                  "bg-bp-gold text-bp-navy hover:bg-bp-gold/90",
+                  "bg-bp-gold font-semibold text-bp-navy hover:bg-bp-gold/90",
               )}
               onClick={() => onCaptainChange(TEAM_NUMBER)}
             >
-              {tr("5515 Captain", "5515 队长")}
+              5515
             </Button>
           )}
         </div>
@@ -296,31 +330,34 @@ export function PartnerRankerPanel({
             variant="outline"
             disabled={busyTeam === captainTeamNumber}
             className={cn(
-              "w-full justify-center",
+              "w-full justify-center text-[13px] tabular-nums",
               captainTeamNumber === TEAM_NUMBER &&
-                "border-bp-gold bg-bp-gold/15 text-bp-navy hover:bg-bp-gold/25 dark:text-bp-gold",
+                "border-bp-gold bg-bp-gold/12 font-semibold text-amber-900 hover:bg-bp-gold/20 dark:text-bp-gold",
             )}
             onClick={() => onPickTeam(captainTeamNumber)}
           >
-            <Check className="size-3.5" />
+            <Check className="size-4" />
             {tr(
-              `Pick ${captainTeamNumber} → ${activeSlotLabel}`,
-              `选择 ${captainTeamNumber} → ${activeSlotLabel}`,
+              `Pick ${captainTeamNumber} for ${activeSlotLabel}`,
+              `选择 ${captainTeamNumber} 填入 ${activeSlotLabel}`,
             )}
           </Button>
         )}
 
         {captainProfile && (
-          <div className="space-y-1.5 rounded-lg bg-muted/60 p-2.5 text-xs">
-            <div className="flex items-center justify-between">
-              <span className="font-medium text-muted-foreground">
-                {tr("Captain profile & complement need", "队长能力与互补缺口")}
+          <div className="space-y-2.5 rounded-lg bg-secondary/60 px-3.5 py-3 text-[13px]">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <span className="text-muted-foreground">
+                {tr("Complement gap:", "互补缺口：")}{" "}
+                <strong className="font-semibold text-foreground">
+                  {phaseName(captainProfile.topGapKey)}
+                </strong>
               </span>
-              <span className="font-mono font-bold tabular-nums">
+              <span className="font-semibold text-foreground tabular-nums">
                 {captainProfile.proj.total.toFixed(1)} pts
               </span>
             </div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-3">
               {[
                 {
                   label: tr("Auto", "自动"),
@@ -341,42 +378,54 @@ export function PartnerRankerPanel({
                   gap: captainProfile.gaps.endgame * 100,
                 },
               ].map((p) => (
-                <div key={p.label} className="space-y-0.5">
-                  <div className="flex justify-between tabular-nums">
-                    <span className="font-medium">{p.label}</span>
-                    <span>{p.pts.toFixed(1)}</span>
+                <div key={p.label} className="space-y-1">
+                  <div className="flex justify-between gap-1 tabular-nums">
+                    <span className="font-medium text-foreground">
+                      {p.label}
+                    </span>
+                    <span className="text-muted-foreground">
+                      {p.pts.toFixed(1)}
+                    </span>
                   </div>
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-background">
                     <div
-                      className="h-full bg-bp-blue"
+                      className="h-full bg-primary transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
                       style={{ width: `${Math.max(4, p.pct)}%` }}
                     />
                   </div>
-                  <div className="text-[10px] text-muted-foreground tabular-nums">
+                  <p className="text-[13px] text-muted-foreground tabular-nums">
                     {tr("Need", "需求")} {Math.round(p.gap)}%
-                  </div>
+                  </p>
                 </div>
               ))}
             </div>
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {PRESETS.map((preset) => (
-            <Button
-              key={preset.id}
-              type="button"
-              size="xs"
-              variant={activePresetId === preset.id ? "default" : "outline"}
-              onClick={() => setWeights(preset.weights)}
-            >
-              {tr(preset.en, preset.zh)}
-            </Button>
-          ))}
+        <div
+          role="group"
+          aria-label={tr("Weight presets", "评分权重预设")}
+          className="bp-segmented w-full"
+        >
+          {PRESETS.map((preset) => {
+            const active = activePresetId === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                className="bp-segmented-item px-2"
+                aria-pressed={active}
+                data-active={active ? "true" : "false"}
+                onClick={() => setWeights(preset.weights)}
+              >
+                {tr(preset.en, preset.zh)}
+              </button>
+            );
+          })}
         </div>
 
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <Switch
               id="hide-dnp-switch"
               checked={hideDnp}
@@ -384,7 +433,7 @@ export function PartnerRankerPanel({
             />
             <Label
               htmlFor="hide-dnp-switch"
-              className="cursor-pointer text-xs font-medium"
+              className="cursor-pointer text-[13px] font-medium"
             >
               {tr("Hide DNP", "隐藏 DNP")}
             </Label>
@@ -392,7 +441,8 @@ export function PartnerRankerPanel({
           <Button
             type="button"
             variant="ghost"
-            size="xs"
+            size="sm"
+            className="text-[13px]"
             onClick={() => setShowWeights((s) => !s)}
           >
             {showWeights
@@ -402,12 +452,12 @@ export function PartnerRankerPanel({
         </div>
 
         {showWeights && (
-          <div className="grid gap-2.5 rounded-lg border bg-muted/30 p-3 sm:grid-cols-2">
+          <div className="grid gap-3 border-t border-border pt-3 sm:grid-cols-2">
             {WEIGHT_KEYS.map(({ key, en, zh }) => (
-              <div key={key} className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span>{tr(en, zh)}</span>
-                  <span className="font-mono tabular-nums text-muted-foreground">
+              <div key={key} className="space-y-1.5">
+                <div className="flex items-center justify-between text-[13px]">
+                  <span className="text-foreground">{tr(en, zh)}</span>
+                  <span className="text-muted-foreground tabular-nums">
                     {weights[key].toFixed(2)}
                   </span>
                 </div>
@@ -428,150 +478,152 @@ export function PartnerRankerPanel({
             ))}
           </div>
         )}
-      </CardHeader>
+      </div>
 
-      <CardContent className="space-y-2 pt-0">
-        {isAdmin && activeSlotLabel && (
-          <p className="text-xs text-muted-foreground">
-            {tr("1-tap Pick assigns to:", "点击「选择」将填入：")}{" "}
-            <strong className="text-foreground">{activeSlotLabel}</strong>
+      {isAdmin && activeSlotLabel && (
+        <p className="text-[13px] text-muted-foreground tabular-nums">
+          {tr("Pick assigns to:", "点击「选择」将填入：")}{" "}
+          <strong className="font-semibold text-foreground">
+            {activeSlotLabel}
+          </strong>
+        </p>
+      )}
+
+      <div className="max-h-[60dvh] divide-y divide-border overflow-y-auto border-y border-border pr-1">
+        {ranked.length === 0 ? (
+          <p className="py-8 text-center text-[15px] text-muted-foreground">
+            {tr("No available teams remaining.", "已无可选队伍。")}
           </p>
-        )}
+        ) : (
+          ranked.map((partner, idx) => {
+            const raw = teamMap.get(partner.teamNumber);
+            const bdCount = raw?.stats.tagCounts["broke_down"] ?? 0;
+            const scoutAvg = raw?.stats.totalPts?.avg;
+            const scoutN = raw?.stats.scoutedMatchCount ?? 0;
+            const isBusy = busyTeam === partner.teamNumber;
+            const synergyReasons = partner.reasons.filter(
+              (r) => !r.startsWith("Breakdown risk"),
+            );
+            const riskReasons = partner.reasons.filter((r) =>
+              r.startsWith("Breakdown risk"),
+            );
 
-        <div className="max-h-[60dvh] space-y-2 overflow-y-auto pr-1">
-          {ranked.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              {tr("No available teams remaining.", "已无可选队伍。")}
-            </p>
-          ) : (
-            ranked.map((partner, idx) => {
-              const raw = teamMap.get(partner.teamNumber);
-              const bdCount = raw?.stats.tagCounts["broke_down"] ?? 0;
-              const scoutAvg = raw?.stats.totalPts?.avg;
-              const scoutN = raw?.stats.scoutedMatchCount ?? 0;
-              const isBusy = busyTeam === partner.teamNumber;
+            return (
+              <div
+                key={partner.teamNumber}
+                className={cn(
+                  "py-3.5 transition-[background-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-secondary/40",
+                  partner.teamNumber === TEAM_NUMBER &&
+                    "border-l-2 border-l-bp-gold bg-bp-gold/8 pl-3",
+                )}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                      <span className="text-[13px] text-muted-foreground tabular-nums">
+                        #{idx + 1}
+                      </span>
+                      <span className="font-display text-[15px] font-bold text-foreground tabular-nums">
+                        {partner.teamNumber}
+                      </span>
+                      {partner.nickname && (
+                        <span className="max-w-40 truncate text-[13px] text-muted-foreground">
+                          {partner.nickname}
+                        </span>
+                      )}
+                      {partner.tier && (
+                        <span
+                          className={cn(
+                            "text-[13px]",
+                            tierTextClass(partner.tier),
+                          )}
+                        >
+                          {partner.tier}
+                        </span>
+                      )}
+                      {bdCount > 0 && (
+                        <span className="inline-flex items-center gap-1 text-[13px] font-medium text-destructive tabular-nums">
+                          <AlertTriangle className="size-3.5" />
+                          {bdCount}× BD
+                        </span>
+                      )}
+                    </div>
 
-              return (
-                <div
-                  key={partner.teamNumber}
-                  className={cn(
-                    "space-y-1.5 rounded-lg border p-2.5 transition-colors hover:bg-muted/30",
-                    partner.teamNumber === TEAM_NUMBER && "border-bp-gold bg-bp-gold/10",
-                  )}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-xs font-medium text-muted-foreground tabular-nums">
-                          #{idx + 1}
-                        </span>
-                        <span className="text-sm font-bold tabular-nums">
-                          {partner.teamNumber}
-                        </span>
-                        {partner.nickname && (
-                          <span className="max-w-36 truncate text-xs text-muted-foreground">
-                            {partner.nickname}
+                    <p className="text-[13px] text-muted-foreground tabular-nums">
+                      EPA {raw?.epaTotal != null ? raw.epaTotal.toFixed(1) : "-"}
+                      {", "}
+                      {tr("Scout", "侦察")}{" "}
+                      {scoutAvg != null ? scoutAvg.toFixed(1) : "-"} (n={scoutN})
+                      {", "}A {partner.blended.auto.toFixed(1)} / T{" "}
+                      {partner.blended.teleop.toFixed(1)} / E{" "}
+                      {partner.blended.endgame.toFixed(1)}
+                    </p>
+
+                    {(synergyReasons.length > 0 || riskReasons.length > 0) && (
+                      <p className="text-[13px]">
+                        {synergyReasons.length > 0 && (
+                          <span className="text-foreground/85">
+                            {synergyReasons.map(translateReason).join(", ")}
                           </span>
                         )}
-                        {partner.tier && (
-                          <Badge
-                            variant="outline"
-                            className={cn(
-                              "px-1.5 text-[10px]",
-                              tierBadgeClass(partner.tier),
-                            )}
-                          >
-                            {partner.tier}
-                          </Badge>
+                        {synergyReasons.length > 0 &&
+                          riskReasons.length > 0 && (
+                            <span className="text-muted-foreground">, </span>
+                          )}
+                        {riskReasons.length > 0 && (
+                          <span className="font-medium text-destructive tabular-nums">
+                            {riskReasons.map(translateReason).join(", ")}
+                          </span>
                         )}
-                        {bdCount > 0 && (
-                          <Badge variant="destructive" className="gap-0.5 px-1.5 text-[10px]">
-                            <AlertTriangle className="size-2.5" />
-                            {bdCount}× BD
-                          </Badge>
-                        )}
-                      </div>
-
-                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground tabular-nums">
-                        <span>
-                          EPA {raw?.epaTotal != null ? raw.epaTotal.toFixed(1) : "—"}
-                        </span>
-                        <span>·</span>
-                        <span>
-                          {tr("Scout", "侦察")}{" "}
-                          {scoutAvg != null ? scoutAvg.toFixed(1) : "—"} (n={scoutN})
-                        </span>
-                        <span>·</span>
-                        <span>
-                          A {partner.blended.auto.toFixed(1)} / T{" "}
-                          {partner.blended.teleop.toFixed(1)} / E{" "}
-                          {partner.blended.endgame.toFixed(1)}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex shrink-0 flex-col items-end gap-1">
-                      <span className="text-base font-extrabold leading-none tabular-nums text-bp-blue">
-                        {partner.score.toFixed(0)}
-                      </span>
-                      <div className="h-1 w-12 overflow-hidden rounded-full bg-muted">
-                        <div
-                          className="h-full bg-bp-blue"
-                          style={{
-                            width: `${Math.min(100, Math.max(0, partner.score))}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
+                      </p>
+                    )}
                   </div>
 
-                  {partner.reasons.length > 0 && (
-                    <div className="flex flex-wrap gap-1">
-                      {partner.reasons.map((r) => (
-                        <Badge
-                          key={r}
-                          variant={
-                            r.startsWith("Breakdown risk")
-                              ? "destructive"
-                              : "secondary"
-                          }
-                          className="px-1.5 py-0 text-[10px] font-normal"
-                        >
-                          {translateReason(r)}
-                        </Badge>
-                      ))}
+                  <div className="flex shrink-0 flex-col items-end gap-1.5">
+                    <span className="font-display text-[1.5rem] leading-none font-bold text-primary tabular-nums">
+                      {partner.score.toFixed(0)}
+                    </span>
+                    <div className="h-1 w-14 overflow-hidden rounded-full bg-secondary">
+                      <div
+                        className="h-full bg-primary transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                        style={{
+                          width: `${Math.min(100, Math.max(0, partner.score))}%`,
+                        }}
+                      />
                     </div>
-                  )}
-
-                  {isAdmin && (
-                    <div className="flex items-center justify-end gap-1.5 pt-0.5">
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="outline"
-                        disabled={isBusy || !onToggleDeclined}
-                        onClick={() => onToggleDeclined?.(partner.teamNumber)}
-                      >
-                        <Ban className="size-3" />
-                        {tr("Declined", "婉拒")}
-                      </Button>
-                      <Button
-                        type="button"
-                        size="xs"
-                        disabled={isBusy || !activeSlotLabel || !onPickTeam}
-                        onClick={() => onPickTeam?.(partner.teamNumber)}
-                      >
-                        <Check className="size-3" />
-                        {tr("Pick", "选择")}
-                      </Button>
-                    </div>
-                  )}
+                  </div>
                 </div>
-              );
-            })
-          )}
-        </div>
-      </CardContent>
-    </Card>
+
+                {isAdmin && (
+                  <div className="mt-2.5 flex items-center justify-end gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="text-[13px]"
+                      disabled={isBusy || !onToggleDeclined}
+                      onClick={() => onToggleDeclined?.(partner.teamNumber)}
+                    >
+                      <Ban className="size-3.5" />
+                      {tr("Decline", "婉拒")}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="text-[13px]"
+                      disabled={isBusy || !activeSlotLabel || !onPickTeam}
+                      onClick={() => onPickTeam?.(partner.teamNumber)}
+                    >
+                      <Check className="size-3.5" />
+                      {tr("Pick", "选择")}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+    </section>
   );
 }

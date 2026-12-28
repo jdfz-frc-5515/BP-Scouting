@@ -3,18 +3,9 @@ import { AlertTriangle, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { api } from "../../convex/_generated/api";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
 import { useI18n } from "@/lib/i18n";
 
 function formatSyncTime(
@@ -70,7 +61,7 @@ export function EventSetup() {
 
   if (me && me.role !== "admin") {
     return (
-      <p className="text-muted-foreground">
+      <p className="text-[0.9375rem] text-muted-foreground">
         {tr("Admins only.", "仅限管理员访问。")}
       </p>
     );
@@ -79,26 +70,38 @@ export function EventSetup() {
   const activeEvent = events?.find((e) => e.isActive);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
+      <header>
+        <h1 className="font-display text-[clamp(1.75rem,3vw,2.35rem)] leading-[1.1] font-bold tracking-[-0.03em] text-foreground">
+          {tr("Event setup", "赛事设置")}
+        </h1>
+        <p className="mt-1.5 text-[0.8125rem] text-muted-foreground">
+          {tr(
+            "Manage TBA imports, live stat sync, practice matches, and scout roles.",
+            "管理 TBA 赛事导入、实时数据同步、练习赛录入与队员权限。",
+          )}
+        </p>
+      </header>
+
       {authConfig && !authConfig.inviteCodeConfigured && (
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-lg border border-bp-gold/60 bg-bp-gold/15 p-3.5 text-sm"
+          className="flex items-start gap-3 border-l-2 border-l-bp-gold bg-bp-gold/10 px-4 py-3.5 text-[0.8125rem]"
         >
-          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-bp-gold" />
+          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-bp-gold-on-dark" />
           <div className="space-y-1">
-            <p className="font-semibold">
+            <p className="font-semibold text-foreground">
               {tr(
                 "Using default fallback invite code (5515)",
                 "当前正在使用默认备用邀请码 (5515)",
               )}
             </p>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-muted-foreground">
               {tr(
                 "Set TEAM_INVITE_CODE in your Convex deployment env before regional day: ",
                 "建议在正式比赛前于 Convex 环境变量中设置专属 TEAM_INVITE_CODE：",
               )}
-              <code className="rounded bg-background/70 px-1 py-0.5">
+              <code className="rounded bg-secondary px-1.5 py-0.5 font-sans font-medium text-foreground">
                 bunx convex env set TEAM_INVITE_CODE &lt;code&gt;
               </code>
             </p>
@@ -106,22 +109,19 @@ export function EventSetup() {
         </div>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>
+      <section className="grid gap-5 border-t border-border pt-8 lg:grid-cols-12">
+        <div className="lg:col-span-4">
+          <h2 className="bp-section-title text-foreground">
+            {tr("Import TBA event", "导入 TBA 赛事")}
+          </h2>
+          <p className="mt-1.5 max-w-[38ch] text-[0.8125rem] text-muted-foreground">
             {tr(
-              "Import event from The Blue Alliance",
-              "从 The Blue Alliance 导入赛事",
+              "Imports the team list and practice, qual, and playoff schedules. Re-importing updates in place.",
+              "导入队伍名单以及练习赛、资格赛和淘汰赛赛程。重复导入会原地更新。",
             )}
-          </CardTitle>
-          <CardDescription>
-            {tr(
-              "Imports the team list and Practice/Qual/Playoff schedule. Re-importing updates in place.",
-              "导入队伍名单以及练习赛/资格赛/淘汰赛赛程。重复导入会原地更新。",
-            )}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+          </p>
+        </div>
+        <div className="lg:col-span-8">
           <form
             className="flex flex-col gap-3 sm:flex-row sm:items-end"
             onSubmit={async (e) => {
@@ -148,44 +148,53 @@ export function EventSetup() {
             }}
           >
             <div className="flex-1 space-y-1.5">
-              <Label htmlFor="eventKey">{tr("TBA event key", "TBA 赛事代码")}</Label>
+              <Label htmlFor="eventKey" className="text-[0.8125rem]">
+                {tr("TBA event key", "TBA 赛事代码")}
+              </Label>
               <Input
                 id="eventKey"
+                className="h-9 text-[0.9375rem]"
                 placeholder="e.g. 2027casd"
                 value={eventKey}
                 onChange={(e) => setEventKey(e.target.value)}
                 required
               />
             </div>
-            <Button type="submit" className="h-9" disabled={importing}>
-              {importing ? tr("Importing…", "导入中…") : tr("Import", "导入")}
+            <Button
+              type="submit"
+              className="h-9 px-4 text-[0.8125rem]"
+              disabled={importing}
+            >
+              {importing ? tr("Importing...", "导入中...") : tr("Import", "导入")}
             </Button>
           </form>
-          <p className="mt-2 text-xs text-muted-foreground">
+          <p className="mt-2.5 text-[0.8125rem] text-muted-foreground">
             {tr(
               "Requires TBA_API_KEY in Convex deployment env: ",
               "需在 Convex 部署环境中配置 TBA_API_KEY：",
             )}
-            <code>bunx convex env set TBA_API_KEY …</code>
+            <code className="rounded bg-secondary px-1.5 py-0.5 font-sans font-medium text-foreground">
+              bunx convex env set TBA_API_KEY &lt;key&gt;
+            </code>
           </p>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
       {activeEvent && (
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              {tr("Live TBA + Statbotics Sync", "实时同步 TBA 与 Statbotics EPA")}
-            </CardTitle>
-            <CardDescription>
+        <section className="grid gap-5 border-t border-border pt-8 lg:grid-cols-12">
+          <div className="lg:col-span-4">
+            <h2 className="bp-section-title text-foreground">
+              {tr("Live TBA and EPA sync", "实时 TBA 与 EPA 同步")}
+            </h2>
+            <p className="mt-1.5 max-w-[38ch] text-[0.8125rem] text-muted-foreground">
               {tr(
-                `Refresh rankings, match scores, and EPA for ${activeEvent.name} (${activeEvent.key}).`,
-                `更新 ${activeEvent.name}（${activeEvent.key}）的排名、比分与 EPA。`,
+                `Refresh rankings, match scores, and Statbotics EPA for ${activeEvent.name} (${activeEvent.key}).`,
+                `更新 ${activeEvent.name}（${activeEvent.key}）的排名、比分与 Statbotics EPA。`,
               )}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="space-y-0.5 text-xs text-muted-foreground">
+            </p>
+          </div>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between lg:col-span-8">
+            <div className="space-y-1 text-[0.8125rem] text-muted-foreground tabular-nums">
               <p>
                 {tr("Last TBA sync:", "上次 TBA 同步：")}{" "}
                 <span className="font-medium text-foreground">
@@ -202,7 +211,7 @@ export function EventSetup() {
             <Button
               type="button"
               disabled={syncing}
-              className="gap-2"
+              className="h-9 gap-2 px-4 text-[0.8125rem]"
               onClick={async () => {
                 setSyncing(true);
                 try {
@@ -231,25 +240,27 @@ export function EventSetup() {
                 className={syncing ? "size-4 animate-spin" : "size-4"}
               />
               {syncing
-                ? tr("Syncing…", "同步中…")
-                : tr("Sync Live TBA + Statbotics EPA", "一键同步 TBA + EPA")}
+                ? tr("Syncing...", "同步中...")
+                : tr("Sync live stats", "一键同步数据")}
             </Button>
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       )}
 
       {activeEvent && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{tr("Add Practice Match", "手动添加练习赛")}</CardTitle>
-            <CardDescription>
+        <section className="grid gap-5 border-t border-border pt-8 lg:grid-cols-12">
+          <div className="lg:col-span-4">
+            <h2 className="bp-section-title text-foreground">
+              {tr("Add practice match", "手动添加练习赛")}
+            </h2>
+            <p className="mt-1.5 max-w-[38ch] text-[0.8125rem] text-muted-foreground">
               {tr(
                 "Use on practice day when TBA does not publish practice schedules.",
                 "练习日 TBA 没有发布赛程时，可在此手动录入练习赛。",
               )}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+            </p>
+          </div>
+          <div className="lg:col-span-8">
             <form
               className="space-y-4"
               onSubmit={async (e) => {
@@ -299,12 +310,13 @@ export function EventSetup() {
               }}
             >
               <div className="max-w-36 space-y-1.5">
-                <Label htmlFor="practiceMatchNumber">
+                <Label htmlFor="practiceMatchNumber" className="text-[0.8125rem]">
                   {tr("Practice #", "练习赛场次")}
                 </Label>
                 <Input
                   id="practiceMatchNumber"
                   inputMode="numeric"
+                  className="h-9 text-[0.9375rem] tabular-nums"
                   placeholder="1"
                   value={matchNumber}
                   onChange={(e) => setMatchNumber(e.target.value)}
@@ -314,14 +326,15 @@ export function EventSetup() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label className="text-red-600 dark:text-red-400">
-                    {tr("Red Alliance", "红方联盟")}
+                  <Label className="text-[0.8125rem] font-semibold text-alliance-red">
+                    {tr("Red alliance", "红方联盟")}
                   </Label>
                   <div className="grid grid-cols-3 gap-2">
                     {redInputs.map((val, idx) => (
                       <Input
                         key={`red-${idx}`}
                         inputMode="numeric"
+                        className="h-9 text-[0.9375rem] tabular-nums"
                         aria-label={tr(`Red ${idx + 1}`, `红方 ${idx + 1}`)}
                         placeholder={`R${idx + 1}`}
                         value={val}
@@ -336,14 +349,15 @@ export function EventSetup() {
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-blue-600 dark:text-blue-400">
-                    {tr("Blue Alliance", "蓝方联盟")}
+                  <Label className="text-[0.8125rem] font-semibold text-alliance-blue">
+                    {tr("Blue alliance", "蓝方联盟")}
                   </Label>
                   <div className="grid grid-cols-3 gap-2">
                     {blueInputs.map((val, idx) => (
                       <Input
                         key={`blue-${idx}`}
                         inputMode="numeric"
+                        className="h-9 text-[0.9375rem] tabular-nums"
                         aria-label={tr(`Blue ${idx + 1}`, `蓝方 ${idx + 1}`)}
                         placeholder={`B${idx + 1}`}
                         value={val}
@@ -359,105 +373,135 @@ export function EventSetup() {
                 </div>
               </div>
 
-              <Button type="submit" disabled={addingPractice}>
+              <Button
+                type="submit"
+                className="h-9 px-4 text-[0.8125rem]"
+                disabled={addingPractice}
+              >
                 {addingPractice
-                  ? tr("Adding…", "添加中…")
+                  ? tr("Adding...", "添加中...")
                   : tr("Add practice match", "添加练习赛")}
               </Button>
             </form>
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{tr("Events", "赛事列表")}</CardTitle>
-          <CardDescription>
+      <section className="grid gap-5 border-t border-border pt-8 lg:grid-cols-12">
+        <div className="lg:col-span-4">
+          <h2 className="bp-section-title text-foreground">
+            {tr("Events", "赛事列表")}
+          </h2>
+          <p className="mt-1.5 max-w-[38ch] text-[0.8125rem] text-muted-foreground">
             {tr(
               "The active event is what every page scopes to.",
               "所有页面都会自动切换到当前激活赛事。",
             )}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {events?.length === 0 && (
-            <p className="text-sm text-muted-foreground">
+          </p>
+        </div>
+        <div className="lg:col-span-8">
+          {events?.length === 0 ? (
+            <p className="border-t border-b border-border py-4 text-[0.8125rem] text-muted-foreground">
               {tr("Nothing imported yet.", "尚未导入任何赛事。")}
             </p>
-          )}
-          {events?.map((e) => (
-            <div
-              key={e._id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3"
-            >
-              <div>
-                <span className="font-medium">{e.name}</span>{" "}
-                <span className="text-sm text-muted-foreground">{e.key}</span>
-              </div>
-              {e.isActive ? (
-                <Badge>{tr("Active", "当前")}</Badge>
-              ) : (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void setActive({ eventId: e._id })}
+          ) : (
+            <div className="divide-y divide-border border-t border-b border-border">
+              {events?.map((e) => (
+                <div
+                  key={e._id}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3.5"
                 >
-                  {tr("Make active", "设为当前")}
-                </Button>
-              )}
+                  <div className="min-w-0">
+                    <p className="truncate text-[0.9375rem] font-medium text-foreground">
+                      {e.name}
+                    </p>
+                    <p className="text-[0.8125rem] text-muted-foreground tabular-nums">
+                      {e.key}
+                    </p>
+                  </div>
+                  {e.isActive ? (
+                    <span className="text-[0.8125rem] font-semibold text-primary">
+                      {tr("Active", "当前")}
+                    </span>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 px-3 text-[0.8125rem]"
+                      onClick={() => void setActive({ eventId: e._id })}
+                    >
+                      {tr("Make active", "设为当前")}
+                    </Button>
+                  )}
+                </div>
+              ))}
             </div>
-          ))}
-        </CardContent>
-      </Card>
+          )}
+        </div>
+      </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{tr("Scouts", "队员与权限")}</CardTitle>
-          <CardDescription>
+      <section className="grid gap-5 border-t border-border pt-8 lg:grid-cols-12">
+        <div className="lg:col-span-4">
+          <h2 className="bp-section-title text-foreground">
+            {tr("Scouts", "队员与权限")}
+          </h2>
+          <p className="mt-1.5 max-w-[38ch] text-[0.8125rem] text-muted-foreground">
             {tr(
-              "First account created became admin. Promote co-admins here.",
+              "The first account created became admin. Promote co-admins here.",
               "首个注册账号自动成为管理员，可在此提升或降级其他账号。",
             )}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          <Separator className="mb-2" />
-          {users?.map((u) => (
-            <div
-              key={u._id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3"
-            >
-              <div className="min-w-0">
-                <span className="font-medium">{u.name ?? u.email}</span>{" "}
-                <span className="text-sm text-muted-foreground">{u.email}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Badge variant={u.role === "admin" ? "default" : "secondary"}>
-                  {u.role === "admin"
-                    ? tr("admin", "管理员")
-                    : tr("scout", "侦察员")}
-                </Badge>
-                {u._id !== me?._id && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      void setRole({
-                        userId: u._id,
-                        role: u.role === "admin" ? "scout" : "admin",
-                      })
+          </p>
+        </div>
+        <div className="lg:col-span-8">
+          <div className="divide-y divide-border border-t border-b border-border">
+            {users?.map((u) => (
+              <div
+                key={u._id}
+                className="flex flex-wrap items-center justify-between gap-3 py-3.5"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-[0.9375rem] font-medium text-foreground">
+                    {u.name ?? u.email}
+                  </p>
+                  <p className="truncate text-[0.8125rem] text-muted-foreground">
+                    {u.email}
+                  </p>
+                </div>
+                <div className="flex items-center gap-4">
+                  <span
+                    className={
+                      u.role === "admin"
+                        ? "text-[0.8125rem] font-semibold text-primary"
+                        : "text-[0.8125rem] text-muted-foreground"
                     }
                   >
                     {u.role === "admin"
-                      ? tr("Demote", "降级")
-                      : tr("Promote", "设为管理员")}
-                  </Button>
-                )}
+                      ? tr("Admin", "管理员")
+                      : tr("Scout", "侦察员")}
+                  </span>
+                  {u._id !== me?._id && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 px-3 text-[0.8125rem]"
+                      onClick={() =>
+                        void setRole({
+                          userId: u._id,
+                          role: u.role === "admin" ? "scout" : "admin",
+                        })
+                      }
+                    >
+                      {u.role === "admin"
+                        ? tr("Demote", "降级")
+                        : tr("Promote", "设为管理员")}
+                    </Button>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+            ))}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

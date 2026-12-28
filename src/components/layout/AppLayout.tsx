@@ -21,7 +21,6 @@ import { useState, type ComponentType } from "react";
 import { NavLink, Outlet } from "react-router";
 import { api } from "../../../convex/_generated/api";
 import { RetryQueueBanner } from "@/components/scout/RetryQueueBanner";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -49,7 +48,7 @@ const NAV: NavItem[] = [
   { to: "/teams", en: "Teams", zh: "队伍", icon: Users },
   { to: "/compare", en: "Compare", zh: "对比", icon: GitCompareArrows },
   { to: "/predictor", en: "Predictor", zh: "预测", icon: Swords },
-  { to: "/picklists", en: "Pick Lists", zh: "选队表", icon: ListOrdered },
+  { to: "/picklists", en: "Pick lists", zh: "选队表", icon: ListOrdered },
   { to: "/alliance", en: "Alliance", zh: "联盟", icon: Trophy },
   {
     to: "/setup",
@@ -60,13 +59,34 @@ const NAV: NavItem[] = [
   },
 ];
 
-function NavItems({
-  onNavigate,
-  onNavy,
-}: {
-  onNavigate?: () => void;
-  onNavy?: boolean;
-}) {
+function DesktopNavItems() {
+  const me = useQuery(api.users.currentUser);
+  const { tr } = useI18n();
+  return (
+    <>
+      {NAV.filter((n) => !n.adminOnly || me?.role === "admin").map((n) => (
+        <NavLink
+          key={n.to}
+          to={n.to}
+          end={n.end}
+          className={({ isActive }) =>
+            cn(
+              "relative inline-flex h-15 shrink-0 items-center px-2.5 text-[0.8125rem] font-medium whitespace-nowrap transition-[color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              "after:pointer-events-none after:absolute after:inset-x-2.5 after:bottom-0 after:h-[2px] after:transition-[opacity,transform] after:duration-150 after:ease-[cubic-bezier(0.22,1,0.36,1)]",
+              isActive
+                ? "text-white after:scale-x-100 after:bg-bp-gold-on-dark after:opacity-100"
+                : "text-white/75 after:scale-x-50 after:bg-white/40 after:opacity-0 hover:text-white",
+            )
+          }
+        >
+          {tr(n.en, n.zh)}
+        </NavLink>
+      ))}
+    </>
+  );
+}
+
+function MobileNavItems({ onNavigate }: { onNavigate: () => void }) {
   const me = useQuery(api.users.currentUser);
   const { tr } = useI18n();
   return (
@@ -79,12 +99,10 @@ function NavItems({
           onClick={onNavigate}
           className={({ isActive }) =>
             cn(
-              "flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors",
+              "flex min-h-10 items-center gap-2.5 border-l-2 px-3 py-2 text-[0.9375rem] font-medium whitespace-nowrap transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
               isActive
-                ? "bg-bp-blue text-white"
-                : onNavy
-                  ? "text-white/75 hover:bg-white/10 hover:text-white"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                ? "border-primary bg-secondary text-foreground"
+                : "border-transparent text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
             )
           }
         >
@@ -105,9 +123,9 @@ export function AppLayout() {
   const [navOpen, setNavOpen] = useState(false);
 
   return (
-    <div className="min-h-dvh">
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-bp-navy text-white">
-        <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4">
+    <div className="min-h-dvh bg-background text-foreground">
+      <header className="sticky top-0 z-40 h-15 border-b border-white/10 bg-bp-navy/95 text-white backdrop-blur-md">
+        <div className="mx-auto flex h-full max-w-7xl items-center gap-2 px-4 sm:px-6">
           <Sheet open={navOpen} onOpenChange={setNavOpen}>
             <SheetTrigger
               render={
@@ -115,93 +133,120 @@ export function AppLayout() {
                   variant="ghost"
                   size="icon"
                   aria-label={tr("Open navigation", "打开导航菜单")}
-                  className="text-white hover:bg-white/10 hover:text-white lg:hidden"
+                  className="-ml-1.5 text-white hover:bg-white/10 hover:text-white lg:hidden"
                 >
-                  <Menu />
+                  <Menu className="size-5" />
                 </Button>
               }
             />
-            <SheetContent side="left" className="w-64 p-4">
-              <SheetHeader className="p-0 pb-4">
-                <SheetTitle className="flex items-center gap-2">
-                  <span>BPScouting</span>
-                  <Badge className="bg-bp-gold text-bp-navy font-bold hover:bg-bp-gold">
-                    5515
-                  </Badge>
+            <SheetContent side="left" className="w-72 p-0">
+              <SheetHeader className="border-b border-border px-5 py-4">
+                <SheetTitle className="font-display flex items-center gap-2.5 text-[1.2rem] font-bold tracking-[-0.03em] text-foreground">
+                  <img
+                    src="/logos/bp-calligraphy-dark.svg"
+                    alt=""
+                    className="h-8 w-8 shrink-0 object-contain dark:hidden"
+                  />
+                  <img
+                    src="/logos/bp-calligraphy.svg"
+                    alt=""
+                    className="hidden h-8 w-8 shrink-0 object-contain dark:block"
+                  />
+                  <span>
+                    BPScouting{" "}
+                    <span className="text-amber-800 tabular-nums dark:text-bp-gold-on-dark">
+                      5515
+                    </span>
+                  </span>
                 </SheetTitle>
+                {activeEvent && (
+                  <p className="truncate pt-1 text-[0.8125rem] text-muted-foreground">
+                    {activeEvent.name}
+                  </p>
+                )}
               </SheetHeader>
-              {activeEvent && (
-                <p className="mb-3 truncate rounded-md bg-muted px-2.5 py-1.5 text-xs text-muted-foreground">
-                  {activeEvent.name}
-                </p>
-              )}
-              <nav className="flex flex-col gap-1">
-                <NavItems onNavigate={() => setNavOpen(false)} />
+              <nav className="flex flex-col py-2">
+                <MobileNavItems onNavigate={() => setNavOpen(false)} />
               </nav>
             </SheetContent>
           </Sheet>
 
-          <NavLink to="/" className="flex shrink-0 items-center gap-1.5">
-            <span className="text-base font-bold tracking-tight">
-              BPScouting
+          <NavLink
+            to="/"
+            className="font-display inline-flex shrink-0 items-center gap-2 text-[1.2rem] font-bold tracking-[-0.03em] text-white transition-[opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:opacity-90"
+          >
+            <img
+              src="/logos/bp-calligraphy.svg"
+              alt=""
+              className="h-8 w-8 shrink-0 object-contain"
+            />
+            <span>
+              BPScouting{" "}
+              <span className="text-bp-gold-on-dark tabular-nums">5515</span>
             </span>
-            <Badge className="bg-bp-gold px-1.5 text-[11px] font-bold text-bp-navy hover:bg-bp-gold">
-              5515
-            </Badge>
           </NavLink>
 
           {activeEvent && (
-            <Badge className="hidden max-w-44 truncate bg-white/15 text-white xl:inline-flex">
+            <span className="ml-2 hidden max-w-36 truncate border-l border-white/15 pl-3 text-[0.8125rem] text-white/65 xl:inline">
               {activeEvent.key}
-            </Badge>
+            </span>
           )}
 
-          <nav className="ml-3 hidden items-center gap-0.5 lg:flex">
-            <NavItems onNavy />
+          <nav
+            aria-label={tr("Primary navigation", "主导航")}
+            className="ml-4 hidden h-full items-center lg:flex"
+          >
+            <DesktopNavItems />
           </nav>
 
           <div className="ml-auto flex shrink-0 items-center gap-1">
-            <span className="hidden max-w-32 truncate text-xs text-white/75 2xl:inline">
-              {me?.name ?? me?.email}
-            </span>
+            {me && (
+              <span className="mr-2 hidden max-w-32 truncate text-[0.8125rem] text-white/70 2xl:inline">
+                {me.name ?? me.email}
+              </span>
+            )}
             <Button
               type="button"
               variant="ghost"
               size="sm"
-              className="h-8 gap-1 px-2 text-xs text-white hover:bg-white/10 hover:text-white"
+              className="h-8 gap-1.5 px-2.5 text-[0.8125rem] font-medium text-white/90 hover:bg-white/10 hover:text-white"
               onClick={toggleLang}
               aria-label={tr("Switch language", "切换语言")}
             >
-              <Languages className="size-3.5" />
+              <Languages className="size-4" />
               {lang === "en" ? "中文" : "EN"}
             </Button>
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="size-8 text-white hover:bg-white/10 hover:text-white"
+              className="size-8 text-white/90 hover:bg-white/10 hover:text-white"
               aria-label={tr("Toggle theme", "切换深浅色主题")}
               onClick={() =>
                 setTheme(resolvedTheme === "dark" ? "light" : "dark")
               }
             >
-              {resolvedTheme === "dark" ? <Sun /> : <Moon />}
+              {resolvedTheme === "dark" ? (
+                <Sun className="size-4" />
+              ) : (
+                <Moon className="size-4" />
+              )}
             </Button>
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="size-8 text-white hover:bg-white/10 hover:text-white"
+              className="size-8 text-white/90 hover:bg-white/10 hover:text-white"
               aria-label={tr("Sign out", "退出登录")}
               onClick={() => void signOut()}
             >
-              <LogOut />
+              <LogOut className="size-4" />
             </Button>
           </div>
         </div>
       </header>
       <RetryQueueBanner />
-      <main className="mx-auto max-w-7xl p-4 pb-24">
+      <main className="mx-auto max-w-7xl px-4 py-6 pb-24 sm:px-6">
         <Outlet />
       </main>
     </div>

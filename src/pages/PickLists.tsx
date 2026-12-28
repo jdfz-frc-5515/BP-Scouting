@@ -1,19 +1,11 @@
 import { useMutation, useQuery } from "convex/react";
-import { Crown, Merge, Plus, Trash2 } from "lucide-react";
+import { ArrowRight, Crown, Merge, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -59,7 +51,7 @@ export function PickLists() {
 
   if (event === null) {
     return (
-      <p className="text-muted-foreground">
+      <p className="text-[15px] text-muted-foreground">
         {tr("No active event.", "当前无激活赛事。")}
       </p>
     );
@@ -115,37 +107,52 @@ export function PickLists() {
   };
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Crown className="size-5 text-bp-gold" />
-            {tr("Primary pick list", "主选队榜")}
-          </CardTitle>
-          <CardDescription>
-            {tr(
-              "Admin-owned. Build it by hand or merge everyone's lists.",
-              "由管理员维护，可手动排序或合并所有成员的个人榜单。",
-            )}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap items-center gap-2">
+    <div className="space-y-8">
+      <header>
+        <h1 className="font-display text-[clamp(1.75rem,3vw,2.25rem)] leading-[1.1] font-bold tracking-[-0.03em] text-foreground">
+          {tr("Pick lists", "选队清单")}
+        </h1>
+        <p className="mt-1.5 text-[13px] text-muted-foreground">
+          {tr(
+            "Build personal tier drafts and maintain the shared primary board.",
+            "维护个人梯度草稿与团队主选队榜。",
+          )}
+        </p>
+      </header>
+
+      <section className="overflow-hidden rounded-xl border border-white/10 bg-bp-navy text-white">
+        <div className="flex flex-wrap items-start justify-between gap-4 px-5 py-5 sm:px-6">
+          <div className="space-y-1.5">
+            <h2 className="bp-section-title flex items-center gap-2 text-white">
+              <Crown className="size-5 shrink-0 text-bp-gold-on-dark" />
+              {tr("Primary pick list", "主选队榜")}
+            </h2>
+            <p className="text-[13px] text-white/75">
+              {tr(
+                "Admin-owned. Build it by hand or merge personal drafts.",
+                "由管理员维护，可手动排序或合并所有成员的个人榜单。",
+              )}
+            </p>
+          </div>
+          {primary && (
+            <span className="text-[13px] font-medium text-white/85 tabular-nums">
+              {listSummary(primary)}
+            </span>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-3 border-t border-white/10 px-5 py-3.5 sm:px-6">
           {primary ? (
-            <>
-              <Button
-                nativeButton={false}
-                variant="outline"
-                render={<Link to={`/picklists/${primary._id}`} />}
-              >
-                {tr("Open primary", "打开主榜单")}
-              </Button>
-              <span className="text-sm text-muted-foreground tabular-nums">
-                {listSummary(primary)}
-              </span>
-            </>
+            <Button
+              nativeButton={false}
+              className="h-9 gap-1.5 px-4 text-[13px] font-semibold"
+              render={<Link to={`/picklists/${primary._id}`} />}
+            >
+              {tr("Open primary", "打开主榜单")}
+              <ArrowRight className="size-4" />
+            </Button>
           ) : me?.role === "admin" ? (
             <Button
-              variant="outline"
+              className="h-9 px-4 text-[13px] font-semibold"
               onClick={async () => {
                 const id = await ensurePrimary({ eventId: event._id });
                 void navigate(`/picklists/${id}`);
@@ -154,115 +161,144 @@ export function PickLists() {
               {tr("Create primary list", "创建主榜单")}
             </Button>
           ) : (
-            <span className="text-sm text-muted-foreground">
+            <span className="text-[13px] text-white/70">
               {tr("Not created yet.", "尚未创建。")}
             </span>
           )}
           {me?.role === "admin" && (
             <Button
-              variant="outline"
-              className="gap-1.5"
+              type="button"
+              variant="ghost"
+              className="h-9 gap-1.5 px-3 text-[13px] text-white/90 hover:bg-white/10 hover:text-white"
               onClick={() => setConfirmMergeOpen(true)}
             >
               <Merge className="size-4" />
               {tr("Merge personal lists", "合并个人榜单")}
             </Button>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{tr("My pick lists", "我的榜单")}</CardTitle>
-          <CardDescription>
+      <section className="space-y-4">
+        <div className="border-b border-border pb-3">
+          <h2 className="bp-section-title text-foreground">
+            {tr("My pick lists", "我的榜单")}
+          </h2>
+          <p className="mt-1 text-[13px] text-muted-foreground">
             {tr(
-              "Yours alone — admins merge these into the primary list by consensus score.",
-              "仅你可编辑 — 管理员可按共识评分合并至主选队榜。",
+              "Yours alone: admins merge these into the primary list by consensus score.",
+              "仅你可编辑，管理员可按共识评分合并至主选队榜。",
             )}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {myLists.map((l) => (
-            <div
-              key={l._id}
-              className="flex items-center justify-between gap-2 rounded-lg border p-3"
-            >
-              <Link to={`/picklists/${l._id}`} className="min-w-0 flex-1">
-                <p className="truncate font-medium">{l.name}</p>
-                <p className="text-xs text-muted-foreground tabular-nums">
-                  {listSummary(l)}
-                </p>
-              </Link>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label={tr(`Delete ${l.name}`, `删除 ${l.name}`)}
-                onClick={() => setDeleteTarget({ _id: l._id, name: l.name })}
+          </p>
+        </div>
+
+        {myLists.length > 0 && (
+          <div className="divide-y divide-border border-b border-border">
+            {myLists.map((l) => (
+              <div
+                key={l._id}
+                className="flex items-center justify-between gap-3 py-3.5"
               >
-                <Trash2 className="size-4" />
-              </Button>
-            </div>
-          ))}
-          <form
-            className="flex gap-2"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const id = await createList({
-                eventId: event._id,
-                name: newName,
-              });
-              setNewName("");
-              void navigate(`/picklists/${id}`);
-            }}
+                <Link
+                  to={`/picklists/${l._id}`}
+                  className="group min-w-0 flex-1"
+                >
+                  <p className="truncate text-[15px] font-semibold text-foreground transition-[color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:text-primary">
+                    {l.name}
+                  </p>
+                  <p className="mt-0.5 text-[13px] text-muted-foreground tabular-nums">
+                    {listSummary(l)}
+                  </p>
+                </Link>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-9 text-muted-foreground hover:text-destructive"
+                  aria-label={tr(`Delete ${l.name}`, `删除 ${l.name}`)}
+                  onClick={() => setDeleteTarget({ _id: l._id, name: l.name })}
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <form
+          className="flex gap-2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const id = await createList({
+              eventId: event._id,
+              name: newName,
+            });
+            setNewName("");
+            void navigate(`/picklists/${id}`);
+          }}
+        >
+          <Input
+            className="h-10 text-[15px] md:text-[15px]"
+            placeholder={tr("New list name", "新榜单名称")}
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+          />
+          <Button
+            type="submit"
+            variant="outline"
+            className="h-10 gap-1.5 px-3.5 text-[13px] font-medium"
+            aria-label={tr("Create list", "创建榜单")}
           >
-            <Input
-              placeholder={tr("New list name", "新榜单名称")}
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-            />
-            <Button type="submit" variant="outline" aria-label={tr("Create list", "创建榜单")}>
-              <Plus className="size-4" />
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+            <Plus className="size-4" />
+            {tr("Create", "创建")}
+          </Button>
+        </form>
+      </section>
 
       {me?.role === "admin" && allLists && allLists.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{tr("Everyone's lists", "所有成员榜单")}</CardTitle>
-            <CardDescription>
-              {tr("Included when merging into primary.", "合并主榜单时会使用以下榜单。")}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2">
+        <section>
+          <div className="border-b border-border pb-3">
+            <h2 className="bp-section-title text-foreground">
+              {tr("Everyone's lists", "所有成员榜单")}
+            </h2>
+            <p className="mt-1 text-[13px] text-muted-foreground">
+              {tr(
+                "Included when merging into primary.",
+                "合并主榜单时会使用以下榜单。",
+              )}
+            </p>
+          </div>
+          <div className="divide-y divide-border border-b border-border">
             {allLists.map((l) => (
               <Link
                 key={l._id}
                 to={`/picklists/${l._id}`}
-                className="flex items-center justify-between gap-2 rounded-lg border p-3 hover:bg-muted/40"
+                className="group flex items-center justify-between gap-4 border-l-2 border-l-transparent py-3.5 pr-2 pl-0 transition-[background-color,border-color,padding] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-l-primary hover:bg-secondary/50 hover:pl-3"
               >
                 <div className="min-w-0">
-                  <p className="truncate font-medium">{l.name}</p>
-                  <p className="text-xs text-muted-foreground tabular-nums">
+                  <p className="truncate text-[15px] font-semibold text-foreground">
+                    {l.name}
+                  </p>
+                  <p className="mt-0.5 text-[13px] text-muted-foreground tabular-nums">
                     {listSummary(l)}
                   </p>
                 </div>
-                <Badge variant="secondary">{l.ownerName}</Badge>
+                <span className="shrink-0 text-[13px] font-medium text-muted-foreground">
+                  {l.ownerName}
+                </span>
               </Link>
             ))}
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       )}
 
       <Dialog open={confirmMergeOpen} onOpenChange={setConfirmMergeOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>
+            <DialogTitle className="font-display">
               {tr("Overwrite primary pick list?", "覆盖主选队榜？")}
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-[15px]">
               {tr(
                 `This will replace the current primary list tiers using a consensus merge of ${allLists?.length ?? 0} personal list(s). Manual edits on Primary will be overwritten.`,
                 `此操作将使用 ${allLists?.length ?? 0} 份个人榜单的共识评分覆盖当前主选队榜，主榜单上的手动排序将被替换。`,
@@ -273,6 +309,7 @@ export function PickLists() {
             <Button
               type="button"
               variant="outline"
+              className="h-9 text-[13px]"
               disabled={busy}
               onClick={() => setConfirmMergeOpen(false)}
             >
@@ -281,12 +318,13 @@ export function PickLists() {
             <Button
               type="button"
               variant="destructive"
+              className="h-9 text-[13px]"
               disabled={busy}
               onClick={() => void confirmMerge()}
             >
               {busy
-                ? tr("Merging…", "合并中…")
-                : tr("Merge & overwrite", "确认合并覆盖")}
+                ? tr("Merging...", "合并中...")
+                : tr("Merge and overwrite", "确认合并覆盖")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -300,10 +338,10 @@ export function PickLists() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>
+            <DialogTitle className="font-display">
               {tr("Delete pick list?", "删除选队榜？")}
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-[15px]">
               {deleteTarget
                 ? tr(
                     `Permanently delete "${deleteTarget.name}"? This cannot be undone.`,
@@ -316,6 +354,7 @@ export function PickLists() {
             <Button
               type="button"
               variant="outline"
+              className="h-9 text-[13px]"
               disabled={busy}
               onClick={() => setDeleteTarget(null)}
             >
@@ -324,10 +363,11 @@ export function PickLists() {
             <Button
               type="button"
               variant="destructive"
+              className="h-9 text-[13px]"
               disabled={busy}
               onClick={() => void confirmDelete()}
             >
-              {busy ? tr("Deleting…", "删除中…") : tr("Delete", "删除")}
+              {busy ? tr("Deleting...", "删除中...") : tr("Delete", "删除")}
             </Button>
           </DialogFooter>
         </DialogContent>

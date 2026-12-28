@@ -24,7 +24,6 @@ import { Link, useParams } from "react-router";
 import { toast } from "sonner";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TEAM_NUMBER } from "@/config/gameConfig";
@@ -33,11 +32,36 @@ import { useActiveEvent } from "@/lib/useActiveEvent";
 import { cn } from "@/lib/utils";
 
 const COLUMNS = [
-  { id: "t1", label: { en: "Tier 1", zh: "第一梯队" } },
-  { id: "t2", label: { en: "Tier 2", zh: "第二梯队" } },
-  { id: "t3", label: { en: "Tier 3", zh: "第三梯队" } },
-  { id: "dnp", label: { en: "Do Not Pick", zh: "不选 (DNP)" } },
-  { id: "unc", label: { en: "Uncategorized", zh: "未分类" } },
+  {
+    id: "t1",
+    label: { en: "Tier 1", zh: "第一梯队" },
+    tint: "bg-primary/[0.04]",
+    rule: "border-b-primary",
+  },
+  {
+    id: "t2",
+    label: { en: "Tier 2", zh: "第二梯队" },
+    tint: "bg-secondary/65",
+    rule: "border-b-foreground/25",
+  },
+  {
+    id: "t3",
+    label: { en: "Tier 3", zh: "第三梯队" },
+    tint: "bg-secondary/35",
+    rule: "border-b-border",
+  },
+  {
+    id: "dnp",
+    label: { en: "Do Not Pick", zh: "不选 (DNP)" },
+    tint: "bg-destructive/[0.04]",
+    rule: "border-b-destructive/60",
+  },
+  {
+    id: "unc",
+    label: { en: "Uncategorized", zh: "未分类" },
+    tint: "bg-muted/35",
+    rule: "border-b-border",
+  },
 ] as const;
 
 type ColumnId = (typeof COLUMNS)[number]["id"];
@@ -52,7 +76,7 @@ type TeamInfo = {
 };
 
 function fmtMetric(v: number | null | undefined): string {
-  if (v === null || v === undefined || !Number.isFinite(v)) return "—";
+  if (v === null || v === undefined || !Number.isFinite(v)) return "-";
   return Number.isInteger(v) ? String(v) : v.toFixed(1);
 }
 
@@ -79,25 +103,28 @@ function TeamCard({
       {...attributes}
       {...listeners}
       className={cn(
-        "rounded-lg border bg-card p-2.5 text-sm shadow-xs",
-        !disabled && "cursor-grab touch-none active:cursor-grabbing",
+        "rounded-lg border border-border bg-card p-3 transition-[border-color,box-shadow,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+        !disabled &&
+          "cursor-grab touch-none hover:border-primary/45 active:cursor-grabbing",
         isDragging && !overlay && "opacity-40",
         overlay && "shadow-lg",
-        is5515 && "border-bp-gold ring-1 ring-bp-gold/60",
+        is5515 && "border-l-[3px] border-l-bp-gold",
       )}
     >
-      <div className="flex items-center justify-between gap-1">
-        <span className="font-bold tabular-nums">{teamNumber}</span>
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="font-display text-[15px] font-bold text-foreground tabular-nums">
+          {teamNumber}
+        </span>
         {info?.pitScouted && (
-          <Badge variant="outline" className="h-5 px-1.5 text-[10px]">
+          <span className="text-[13px] font-medium text-emerald-700 dark:text-emerald-400">
             {pitLabel}
-          </Badge>
+          </span>
         )}
       </div>
-      <p className="truncate text-xs text-muted-foreground">
+      <p className="truncate text-[13px] text-muted-foreground">
         {info?.nickname ?? ""}
       </p>
-      <p className="text-xs text-muted-foreground tabular-nums">
+      <p className="mt-1 text-[13px] text-muted-foreground tabular-nums">
         pts {fmtMetric(info?.avgPts)} · epa {fmtMetric(info?.epaTotal)} · drv{" "}
         {fmtMetric(info?.avgDriver)}
       </p>
@@ -108,6 +135,8 @@ function TeamCard({
 function Column({
   id,
   label,
+  tint,
+  rule,
   teamNumbers,
   teamInfo,
   disabled,
@@ -115,6 +144,8 @@ function Column({
 }: {
   id: ColumnId;
   label: string;
+  tint: string;
+  rule: string;
   teamNumbers: number[];
   teamInfo: Map<number, TeamInfo>;
   disabled: boolean;
@@ -125,18 +156,29 @@ function Column({
     <div
       ref={setNodeRef}
       className={cn(
-        "flex min-h-40 w-56 shrink-0 flex-col gap-1.5 rounded-xl border bg-muted/30 p-2",
-        isOver && "ring-2 ring-ring",
+        "flex min-h-48 flex-col gap-2 rounded-xl border border-border p-2.5 transition-[border-color,background-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+        tint,
+        isOver && "border-primary bg-primary/[0.07]",
       )}
     >
-      <div className="flex items-center justify-between px-1">
-        <span className="text-sm font-semibold">{label}</span>
-        <Badge variant="secondary" className="tabular-nums">
+      <div
+        className={cn(
+          "flex items-baseline justify-between border-b-2 px-1 pb-2",
+          rule,
+        )}
+      >
+        <span className="text-[15px] font-semibold text-foreground">
+          {label}
+        </span>
+        <span className="text-[13px] font-medium text-muted-foreground tabular-nums">
           {teamNumbers.length}
-        </Badge>
+        </span>
       </div>
-      <SortableContext items={teamNumbers} strategy={verticalListSortingStrategy}>
-        <div className="flex flex-1 flex-col gap-1.5">
+      <SortableContext
+        items={teamNumbers}
+        strategy={verticalListSortingStrategy}
+      >
+        <div className="flex flex-1 flex-col gap-2">
           {teamNumbers.map((n) => (
             <TeamCard
               key={n}
@@ -226,14 +268,14 @@ export function PickListBoard() {
 
   if (list === null) {
     return (
-      <div className="space-y-3">
-        <p className="text-muted-foreground">
+      <div className="space-y-4">
+        <p className="text-[15px] text-muted-foreground">
           {tr("Pick list not found.", "未找到该选队榜。")}
         </p>
         <Button
           nativeButton={false}
           variant="outline"
-          size="sm"
+          className="h-9 px-3 text-[13px]"
           render={<Link to="/picklists" />}
         >
           {tr("Back to pick lists", "返回选队榜")}
@@ -246,7 +288,7 @@ export function PickListBoard() {
   const canEdit = list.isPrimary
     ? me?.role === "admin"
     : me?._id === list.ownerId;
-  const pitLabel = tr("pit ✓", "已采");
+  const pitLabel = tr("Pit done", "已采");
 
   const onDragStart = (e: DragStartEvent) => {
     if (!canEdit) return;
@@ -311,33 +353,35 @@ export function PickListBoard() {
   };
 
   return (
-    <div className="space-y-3">
-      <div className="space-y-2">
-        <Button
-          nativeButton={false}
-          variant="ghost"
-          size="sm"
-          className="gap-1 px-2"
-          render={<Link to="/picklists" />}
+    <div className="space-y-6">
+      <header className="space-y-3">
+        <Link
+          to="/picklists"
+          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground transition-[color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-foreground"
         >
           <ArrowLeft className="size-4" />
           {tr("Pick lists", "选队榜")}
-        </Button>
+        </Link>
         <div>
-          <h1 className="flex items-center gap-2 text-lg font-bold">
+          <h1 className="font-display text-[clamp(1.75rem,3vw,2.25rem)] leading-[1.1] font-bold tracking-[-0.03em] text-foreground">
             {list.name}
-            {list.isPrimary && <Badge>{tr("Primary", "主榜单")}</Badge>}
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="mt-1.5 text-[13px] text-muted-foreground">
+            {list.isPrimary && (
+              <span className="font-semibold text-primary">
+                {tr("Primary list", "主榜单")}
+                {", "}
+              </span>
+            )}
             {canEdit
               ? tr(
-                  "Drag teams between tiers. Order inside a tier is your ranking.",
+                  "drag teams between tiers. Order inside a tier is your ranking.",
                   "拖动队伍调整梯队，梯队内顺序即为排名。",
                 )
-              : tr("Read-only view.", "只读视图。")}
+              : tr("read-only view.", "只读视图。")}
           </p>
         </div>
-      </div>
+      </header>
 
       <DndContext
         sensors={sensors}
@@ -346,18 +390,22 @@ export function PickListBoard() {
         onDragOver={onDragOver}
         onDragEnd={onDragEnd}
       >
-        <div className="flex gap-3 overflow-x-auto pb-4">
-          {COLUMNS.map((c) => (
-            <Column
-              key={c.id}
-              id={c.id}
-              label={localize(c.label)}
-              teamNumbers={columns[c.id]}
-              teamInfo={teamInfo}
-              disabled={!canEdit}
-              pitLabel={pitLabel}
-            />
-          ))}
+        <div className="overflow-x-auto pb-4">
+          <div className="grid min-w-[70rem] grid-cols-5 gap-3 lg:min-w-0">
+            {COLUMNS.map((c) => (
+              <Column
+                key={c.id}
+                id={c.id}
+                label={localize(c.label)}
+                tint={c.tint}
+                rule={c.rule}
+                teamNumbers={columns[c.id]}
+                teamInfo={teamInfo}
+                disabled={!canEdit}
+                pitLabel={pitLabel}
+              />
+            ))}
+          </div>
         </div>
         <DragOverlay>
           {activeTeam !== null && (

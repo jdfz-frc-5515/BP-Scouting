@@ -8,7 +8,6 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { FieldInput } from "@/components/scout/Stepper";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -134,16 +133,16 @@ function PitFormInner({
     if (photoDropped) {
       toast.warning(
         tr(
-          "Saved offline to retry queue — photo could not upload and must be re-uploaded when online.",
-          "已加入离线待同步队列 — 照片未能上传，请联网后重新上传。",
+          "Saved offline to retry queue: photo could not upload and must be re-uploaded when online.",
+          "已加入离线待同步队列，照片未能上传，请联网后重新上传。",
         ),
         { duration: 6000 },
       );
     } else {
       toast.warning(
         tr(
-          "Offline — pit report queued for auto-sync",
-          "网络断开 — 维修区报告已加入队列，联网后自动同步",
+          "Offline: pit report queued for auto-sync",
+          "网络断开，维修区报告已加入队列，联网后自动同步",
         ),
       );
     }
@@ -214,48 +213,44 @@ function PitFormInner({
   const displayPhoto = photoPreviewUrl ?? existing?.photoUrl ?? null;
 
   return (
-    <div className="mx-auto max-w-md space-y-5">
-      <div className="space-y-2">
-        <Button
-          nativeButton={false}
-          variant="ghost"
-          size="sm"
-          className="gap-1 px-2"
-          render={<Link to="/pit" />}
+    <div className="mx-auto max-w-xl space-y-6">
+      <header className="space-y-3">
+        <Link
+          to="/pit"
+          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground transition-[color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-foreground"
         >
           <ArrowLeft className="size-4" />
           {tr("Pit grid", "维修区列表")}
-        </Button>
+        </Link>
         <div>
           <h1
             className={cn(
-              "text-lg font-bold tabular-nums",
-              teamNumber === TEAM_NUMBER && "text-primary",
+              "font-display text-[clamp(1.75rem,3vw,2.25rem)] leading-[1.1] font-bold tracking-[-0.03em] tabular-nums",
+              teamNumber === TEAM_NUMBER ? "text-primary" : "text-foreground",
             )}
           >
-            {tr(`Pit · Team ${teamNumber}`, `维修区 · ${teamNumber}`)}
+            {tr(`Pit: Team ${teamNumber}`, `维修区: ${teamNumber}`)}
           </h1>
           {existing && (
-            <p className="text-sm text-muted-foreground">
+            <p className="mt-1.5 text-[13px] text-muted-foreground">
               {tr(
-                "Already scouted — saving updates the existing report.",
-                "已有记录 — 保存将更新现有报告。",
+                "Already scouted: saving updates the existing report.",
+                "已有记录，保存将更新现有报告。",
               )}
             </p>
           )}
         </div>
-      </div>
+      </header>
 
       {fromDraft && (
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-bp-gold/50 bg-bp-gold/10 px-3 py-2 text-xs">
-          <span>
+        <div className="flex items-center justify-between gap-3 border-l-2 border-l-bp-gold bg-bp-gold/10 px-3.5 py-2.5 text-[13px]">
+          <span className="text-foreground">
             {tr("Draft restored from this device.", "已恢复本机暂存草稿。")}
           </span>
           <Button
             type="button"
             variant="ghost"
-            size="sm"
-            className="h-7 px-2 text-xs"
+            className="h-8 px-2.5 text-[13px]"
             onClick={resetToSaved}
           >
             {tr("Reset", "重置")}
@@ -263,30 +258,38 @@ function PitFormInner({
         </div>
       )}
 
-      <div className="space-y-4">
+      <div className="divide-y divide-border border-t border-b border-border">
         {pitFields.map((field) => (
-          <FieldInput
-            key={field.key}
-            field={field}
-            value={answers[field.key]}
-            onChange={(next) => {
-              dirty.current = true;
-              setAnswers((prev) => ({ ...prev, [field.key]: next }));
-            }}
-          />
+          <div key={field.key} className="py-4">
+            <FieldInput
+              field={field}
+              value={answers[field.key]}
+              onChange={(next) => {
+                dirty.current = true;
+                setAnswers((prev) => ({ ...prev, [field.key]: next }));
+              }}
+            />
+          </div>
         ))}
       </div>
 
-      <Separator />
-
-      <div className="space-y-2">
-        <Label className="text-sm">{tr("Robot photo", "机器人照片")}</Label>
-        {displayPhoto && (
-          <img
-            src={displayPhoto}
-            alt={tr(`Team ${teamNumber} robot`, `${teamNumber} 机器人`)}
-            className="max-h-52 w-full rounded-lg border object-cover"
-          />
+      <section className="space-y-3">
+        <Label className="text-[13px] font-medium text-foreground">
+          {tr("Robot photo", "机器人照片")}
+        </Label>
+        {displayPhoto ? (
+          <div className="overflow-hidden rounded-lg border border-border bg-secondary/40">
+            <img
+              src={displayPhoto}
+              alt={tr(`Team ${teamNumber} robot`, `${teamNumber} 机器人`)}
+              className="max-h-72 w-full object-cover"
+            />
+          </div>
+        ) : (
+          <div className="flex h-36 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-secondary/30 text-[13px] text-muted-foreground">
+            <Camera className="size-5" />
+            <span>{tr("No photo attached yet", "尚未添加机器人照片")}</span>
+          </div>
         )}
         <input
           ref={fileInput}
@@ -299,7 +302,7 @@ function PitFormInner({
         <Button
           type="button"
           variant="outline"
-          className="h-11 w-full gap-1.5"
+          className="h-11 w-full gap-2 text-[13px] font-medium"
           onClick={() => fileInput.current?.click()}
         >
           <Camera className="size-4" />
@@ -310,21 +313,26 @@ function PitFormInner({
               : tr("Take photo", "拍照上传")}
         </Button>
         {photo && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             {tr(
               "Note: photos require an active connection to upload.",
               "提示：照片上传需要网络连接。",
             )}
           </p>
         )}
-      </div>
+      </section>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="pit-notes" className="text-sm">
+      <div className="space-y-2 border-t border-border pt-5">
+        <Label
+          htmlFor="pit-notes"
+          className="text-[13px] font-medium text-foreground"
+        >
           {tr("Notes", "备注")}
         </Label>
         <Textarea
           id="pit-notes"
+          rows={3}
+          className="text-[15px] md:text-[15px]"
           value={notes}
           onChange={(e) => {
             dirty.current = true;
@@ -339,12 +347,12 @@ function PitFormInner({
 
       <Button
         type="button"
-        className="h-12 w-full text-base"
+        className="h-12 w-full text-[15px] font-semibold"
         disabled={saving}
         onClick={() => void save()}
       >
         {saving
-          ? tr("Saving…", "保存中…")
+          ? tr("Saving...", "保存中...")
           : tr("Save pit report", "保存维修区报告")}
       </Button>
     </div>
@@ -364,14 +372,14 @@ export function PitForm() {
 
   if (!validTeam) {
     return (
-      <p className="text-muted-foreground">
+      <p className="text-[15px] text-muted-foreground">
         {tr("Invalid team number.", "无效的队号。")}
       </p>
     );
   }
   if (event === null) {
     return (
-      <p className="text-muted-foreground">
+      <p className="text-[15px] text-muted-foreground">
         {tr("No active event.", "当前无激活赛事。")}
       </p>
     );
