@@ -44,6 +44,7 @@ type MatchDraft = {
   tags: string[];
   autoNotes: string;
   teleopNotes: string;
+  endgameNotes: string;
 };
 
 function safeDecode(raw: string | undefined): string {
@@ -72,6 +73,7 @@ function buildInitialDraft(report: Doc<"matchReports">): MatchDraft {
     tags: report.tags,
     autoNotes: report.autoNotes,
     teleopNotes: report.teleopNotes,
+    endgameNotes: report.endgameNotes ?? "",
   };
 }
 
@@ -106,6 +108,7 @@ function MatchScoutForm({
     return {
       data: {
         ...saved.data,
+        endgameNotes: saved.data.endgameNotes ?? "",
         metrics: { ...defaultMatchMetrics(), ...saved.data.metrics },
       },
       fromDraft: true,
@@ -129,6 +132,9 @@ function MatchScoutForm({
   );
   const [autoNotes, setAutoNotes] = useState(restoredState.data.autoNotes);
   const [teleopNotes, setTeleopNotes] = useState(restoredState.data.teleopNotes);
+  const [endgameNotes, setEndgameNotes] = useState(
+    restoredState.data.endgameNotes,
+  );
   const [fromDraft, setFromDraft] = useState(restoredState.fromDraft);
   const [busy, setBusy] = useState(false);
 
@@ -142,6 +148,7 @@ function MatchScoutForm({
       tags: selectedTags,
       autoNotes,
       teleopNotes,
+      endgameNotes,
     });
   }, [
     isEditMode,
@@ -153,6 +160,7 @@ function MatchScoutForm({
     selectedTags,
     autoNotes,
     teleopNotes,
+    endgameNotes,
   ]);
 
   const points = useMemo(() => computeMatchPoints(metrics), [metrics]);
@@ -166,6 +174,7 @@ function MatchScoutForm({
     setSelectedTags(base.tags);
     setAutoNotes(base.autoNotes);
     setTeleopNotes(base.teleopNotes);
+    setEndgameNotes(base.endgameNotes);
     setFromDraft(false);
     clearDraft(draftKey);
   };
@@ -180,6 +189,7 @@ function MatchScoutForm({
       tags: selectedTags,
       autoNotes,
       teleopNotes,
+      endgameNotes,
     };
     const isOffline =
       (typeof navigator !== "undefined" && !navigator.onLine) ||
@@ -395,6 +405,14 @@ function MatchScoutForm({
                 onChange={(e) => setTeleopNotes(e.target.value)}
               />
             </>
+          )}
+          {section.key === "endgame" && (
+            <Textarea
+              className="text-[15px] md:text-[15px]"
+              placeholder={tr("Endgame notes", "终局备注")}
+              value={endgameNotes}
+              onChange={(e) => setEndgameNotes(e.target.value)}
+            />
           )}
         </section>
       ))}

@@ -237,6 +237,7 @@ export const claimRobot = mutation({
       tags: [],
       autoNotes: "",
       teleopNotes: "",
+      endgameNotes: "",
       updatedAt: Date.now(),
     });
   },
@@ -275,6 +276,7 @@ export const submitReport = mutation({
     tags: v.array(v.string()),
     autoNotes: v.string(),
     teleopNotes: v.string(),
+    endgameNotes: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const me = await requireUser(ctx);
@@ -295,6 +297,7 @@ export const submitReport = mutation({
     }
     await ctx.db.patch(reportId, {
       ...fields,
+      endgameNotes: fields.endgameNotes ?? report.endgameNotes ?? "",
       defenseRating: fields.playedDefense ? fields.defenseRating : undefined,
       status: "submitted",
       updatedAt: Date.now(),

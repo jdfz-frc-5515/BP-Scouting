@@ -6,14 +6,16 @@ import { api } from "../../convex/_generated/api";
 import { PartnerRankerPanel } from "@/components/alliance/PartnerRankerPanel";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import {
   Select,
   SelectContent,
@@ -423,8 +425,8 @@ export function Alliance() {
         </div>
 
         {isAdmin && (
-          <Dialog open={resetOpen} onOpenChange={setResetOpen}>
-            <DialogTrigger
+          <AlertDialog open={resetOpen} onOpenChange={setResetOpen}>
+            <AlertDialogTrigger
               render={
                 <Button variant="outline" size="sm" className="text-[13px]">
                   <RotateCcw className="size-4" />
@@ -432,28 +434,28 @@ export function Alliance() {
                 </Button>
               }
             />
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
                   {tr("Reset alliance selection?", "确认重置联盟选拔看板？")}
-                </DialogTitle>
-                <DialogDescription>
+                </AlertDialogTitle>
+                <AlertDialogDescription>
                   {tr(
                     "This clears all 8 alliances, declined teams, and resets the cursor to Alliance #1 Captain.",
                     "这将清空全部 8 个联盟槽位和婉拒列表，并将光标重置到 1 号联盟队长。",
                   )}
-                </DialogDescription>
-              </DialogHeader>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setResetOpen(false)}>
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>
                   {tr("Cancel", "取消")}
-                </Button>
-                <Button variant="destructive" onClick={handleReset}>
+                </AlertDialogCancel>
+                <AlertDialogAction variant="destructive" onClick={handleReset}>
                   {tr("Reset board", "确认重置")}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         )}
       </header>
 

@@ -2,6 +2,7 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import { useQuery } from "convex/react";
 import {
   CalendarCog,
+  Check,
   ClipboardList,
   GitCompareArrows,
   Home,
@@ -9,7 +10,9 @@ import {
   ListOrdered,
   LogOut,
   Menu,
+  Monitor,
   Moon,
+  Search,
   Sun,
   Swords,
   Trophy,
@@ -20,8 +23,15 @@ import { useTheme } from "next-themes";
 import { useState, type ComponentType } from "react";
 import { NavLink, Outlet } from "react-router";
 import { api } from "../../../convex/_generated/api";
+import { QuickJumpDialog } from "@/components/layout/QuickJumpDialog";
 import { RetryQueueBanner } from "@/components/scout/RetryQueueBanner";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Sheet,
   SheetContent,
@@ -29,6 +39,11 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -116,11 +131,12 @@ function MobileNavItems({ onNavigate }: { onNavigate: () => void }) {
 
 export function AppLayout() {
   const { signOut } = useAuthActions();
-  const { resolvedTheme, setTheme } = useTheme();
+  const { theme, resolvedTheme, setTheme } = useTheme();
   const { lang, toggleLang, tr } = useI18n();
   const me = useQuery(api.users.currentUser);
   const activeEvent = useQuery(api.events.activeEvent);
   const [navOpen, setNavOpen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
 
   return (
     <div className="min-h-dvh bg-background text-foreground">
@@ -205,46 +221,121 @@ export function AppLayout() {
                 {me.name ?? me.email}
               </span>
             )}
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-8 gap-1.5 px-2.5 text-[0.8125rem] font-medium text-white/90 hover:bg-white/10 hover:text-white"
-              onClick={toggleLang}
-              aria-label={tr("Switch language", "切换语言")}
-            >
-              <Languages className="size-4" />
-              {lang === "en" ? "中文" : "EN"}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-8 text-white/90 hover:bg-white/10 hover:text-white"
-              aria-label={tr("Toggle theme", "切换深浅色主题")}
-              onClick={() =>
-                setTheme(resolvedTheme === "dark" ? "light" : "dark")
-              }
-            >
-              {resolvedTheme === "dark" ? (
-                <Sun className="size-4" />
-              ) : (
-                <Moon className="size-4" />
-              )}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-8 text-white/90 hover:bg-white/10 hover:text-white"
-              aria-label={tr("Sign out", "退出登录")}
-              onClick={() => void signOut()}
-            >
-              <LogOut className="size-4" />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-8 text-white/90 hover:bg-white/10 hover:text-white"
+                    onClick={() => setQuickOpen(true)}
+                    aria-label={tr("Quick jump (Cmd+K)", "快速跳转 (Cmd+K)")}
+                  />
+                }
+              >
+                <Search className="size-4" />
+              </TooltipTrigger>
+              <TooltipContent className="text-[13px]">
+                {tr("Quick jump (⌘K)", "快速跳转 (⌘K)")}
+              </TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 gap-1.5 px-2.5 text-[0.8125rem] font-medium text-white/90 hover:bg-white/10 hover:text-white"
+                    onClick={toggleLang}
+                    aria-label={tr("Switch language", "切换语言")}
+                  />
+                }
+              >
+                <Languages className="size-4" />
+                {lang === "en" ? "中文" : "EN"}
+              </TooltipTrigger>
+              <TooltipContent className="text-[13px]">
+                {tr("Switch language", "切换语言")}
+              </TooltipContent>
+            </Tooltip>
+            <DropdownMenu>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <DropdownMenuTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="size-8 text-white/90 hover:bg-white/10 hover:text-white"
+                          aria-label={tr("Theme", "主题")}
+                        />
+                      }
+                    />
+                  }
+                >
+                  {resolvedTheme === "dark" ? (
+                    <Moon className="size-4" />
+                  ) : (
+                    <Sun className="size-4" />
+                  )}
+                </TooltipTrigger>
+                <TooltipContent className="text-[13px]">
+                  {tr("Theme", "主题")}
+                </TooltipContent>
+              </Tooltip>
+              <DropdownMenuContent align="end" className="w-40">
+                {(
+                  [
+                    { value: "light", label: tr("Light", "浅色"), Icon: Sun },
+                    { value: "dark", label: tr("Dark", "深色"), Icon: Moon },
+                    {
+                      value: "system",
+                      label: tr("System", "跟随系统"),
+                      Icon: Monitor,
+                    },
+                  ] as const
+                ).map(({ value, label, Icon }) => (
+                  <DropdownMenuItem
+                    key={value}
+                    className="justify-between text-[13px]"
+                    onClick={() => setTheme(value)}
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Icon className="size-4" />
+                      {label}
+                    </span>
+                    {theme === value && <Check className="size-4 text-primary" />}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-8 text-white/90 hover:bg-white/10 hover:text-white"
+                    aria-label={tr("Sign out", "退出登录")}
+                    onClick={() => void signOut()}
+                  />
+                }
+              >
+                <LogOut className="size-4" />
+              </TooltipTrigger>
+              <TooltipContent className="text-[13px]">
+                {tr("Sign out", "退出登录")}
+              </TooltipContent>
+            </Tooltip>
           </div>
         </div>
       </header>
+      <QuickJumpDialog open={quickOpen} onOpenChange={setQuickOpen} />
       <RetryQueueBanner />
       <main className="mx-auto max-w-7xl px-4 py-6 pb-24 sm:px-6">
         <Outlet />

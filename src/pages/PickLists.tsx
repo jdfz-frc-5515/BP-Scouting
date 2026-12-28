@@ -7,13 +7,15 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/lib/i18n";
@@ -292,30 +294,27 @@ export function PickLists() {
         </section>
       )}
 
-      <Dialog open={confirmMergeOpen} onOpenChange={setConfirmMergeOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="font-display">
+      <AlertDialog open={confirmMergeOpen} onOpenChange={setConfirmMergeOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-display">
               {tr("Overwrite primary pick list?", "覆盖主选队榜？")}
-            </DialogTitle>
-            <DialogDescription className="text-[15px]">
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-[15px]">
               {tr(
                 `This will replace the current primary list tiers using a consensus merge of ${allLists?.length ?? 0} personal list(s). Manual edits on Primary will be overwritten.`,
                 `此操作将使用 ${allLists?.length ?? 0} 份个人榜单的共识评分覆盖当前主选队榜，主榜单上的手动排序将被替换。`,
               )}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel
               className="h-9 text-[13px]"
               disabled={busy}
-              onClick={() => setConfirmMergeOpen(false)}
             >
               {tr("Cancel", "取消")}
-            </Button>
-            <Button
+            </AlertDialogCancel>
+            <AlertDialogAction
               type="button"
               variant="destructive"
               className="h-9 text-[13px]"
@@ -325,42 +324,39 @@ export function PickLists() {
               {busy
                 ? tr("Merging...", "合并中...")
                 : tr("Merge and overwrite", "确认合并覆盖")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
-      <Dialog
+      <AlertDialog
         open={deleteTarget !== null}
         onOpenChange={(open) => {
           if (!open) setDeleteTarget(null);
         }}
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="font-display">
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-display">
               {tr("Delete pick list?", "删除选队榜？")}
-            </DialogTitle>
-            <DialogDescription className="text-[15px]">
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-[15px]">
               {deleteTarget
                 ? tr(
                     `Permanently delete "${deleteTarget.name}"? This cannot be undone.`,
                     `确定永久删除“${deleteTarget.name}”吗？此操作无法撤销。`,
                   )
                 : null}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel
               className="h-9 text-[13px]"
               disabled={busy}
-              onClick={() => setDeleteTarget(null)}
             >
               {tr("Cancel", "取消")}
-            </Button>
-            <Button
+            </AlertDialogCancel>
+            <AlertDialogAction
               type="button"
               variant="destructive"
               className="h-9 text-[13px]"
@@ -368,10 +364,10 @@ export function PickLists() {
               onClick={() => void confirmDelete()}
             >
               {busy ? tr("Deleting...", "删除中...") : tr("Delete", "删除")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

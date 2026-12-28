@@ -1,4 +1,4 @@
-import { AlertTriangle, Ban, Check } from "lucide-react";
+import { AlertTriangle, Ban, Check, Info } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
   DEFAULT_PARTNER_WEIGHTS,
@@ -18,6 +18,11 @@ import {
 } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { TEAM_NUMBER } from "@/config/gameConfig";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -456,7 +461,33 @@ export function PartnerRankerPanel({
             {WEIGHT_KEYS.map(({ key, en, zh }) => (
               <div key={key} className="space-y-1.5">
                 <div className="flex items-center justify-between text-[13px]">
-                  <span className="text-foreground">{tr(en, zh)}</span>
+                  <span className="inline-flex items-center gap-1.5 text-foreground">
+                    {tr(en, zh)}
+                    {key === "synergy" && (
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={
+                            <button
+                              type="button"
+                              aria-label={tr(
+                                "About synergy score",
+                                "关于互补度评分",
+                              )}
+                              className="inline-flex size-4 items-center justify-center rounded-full text-muted-foreground transition-[color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-foreground"
+                            />
+                          }
+                        >
+                          <Info className="size-3.5" />
+                        </TooltipTrigger>
+                        <TooltipContent className="text-[13px]">
+                          {tr(
+                            "Rewards candidates strong in the phases where the selected captain has the largest gap.",
+                            "优先加权在当前队长相对薄弱阶段表现突出的搭档。",
+                          )}
+                        </TooltipContent>
+                      </Tooltip>
+                    )}
+                  </span>
                   <span className="text-muted-foreground tabular-nums">
                     {weights[key].toFixed(2)}
                   </span>

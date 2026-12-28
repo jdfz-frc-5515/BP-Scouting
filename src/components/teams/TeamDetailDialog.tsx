@@ -8,10 +8,19 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { MatchTrendChart } from "@/components/analytics/MatchTrendChart";
 import { Button } from "@/components/ui/button";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -662,11 +671,11 @@ export function TeamDetailDialog({
                               </div>
                             )}
 
-                            {(r.autoNotes || r.teleopNotes) && (
+                            {(r.autoNotes || r.teleopNotes || r.endgameNotes) && (
                               <p className="max-w-[65ch] text-[13px] leading-relaxed text-muted-foreground">
-                                {[r.autoNotes, r.teleopNotes]
+                                {[r.autoNotes, r.teleopNotes, r.endgameNotes]
                                   .filter(Boolean)
-                                  .join(". ")}
+                                  .join(" · ")}
                               </p>
                             )}
                           </div>
@@ -681,42 +690,40 @@ export function TeamDetailDialog({
         </DialogContent>
       </Dialog>
 
-      <Dialog
+      <AlertDialog
         open={confirmDeleteId !== null}
         onOpenChange={(open) => !open && !deleting && setConfirmDeleteId(null)}
       >
-        <DialogContent className="bg-background sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="font-display text-[20px] font-semibold tracking-[-0.02em]">
+        <AlertDialogContent className="bg-background sm:max-w-sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-display text-[20px] font-semibold tracking-[-0.02em]">
               {tr("Delete match report?", "确认删除记录？")}
-            </DialogTitle>
-            <DialogDescription className="text-[15px] text-muted-foreground">
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-[15px] text-muted-foreground">
               {tr(
                 "This permanently removes the submitted scouting report and updates team stats.",
                 "此操作将永久删除该条比赛记录，并重新计算队伍数据。",
               )}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel
               className="h-9 text-[13px]"
               disabled={deleting}
-              onClick={() => setConfirmDeleteId(null)}
             >
               {tr("Cancel", "取消")}
-            </Button>
-            <Button
+            </AlertDialogCancel>
+            <AlertDialogAction
               variant="destructive"
               className="h-9 text-[13px]"
               disabled={deleting}
               onClick={() => void handleConfirmDelete()}
             >
               {deleting ? tr("Deleting...", "删除中...") : tr("Delete", "删除")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

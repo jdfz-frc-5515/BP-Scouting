@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import App from "./App";
 import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { I18nProvider } from "@/lib/i18n";
 import "./index.css";
 
@@ -21,10 +22,12 @@ createRoot(document.getElementById("root")!).render(
         disableTransitionOnChange
       >
         <I18nProvider>
-          <BrowserRouter>
-            <App />
-          </BrowserRouter>
-          <Toaster position="top-center" />
+          <TooltipProvider delay={250}>
+            <BrowserRouter>
+              <App />
+            </BrowserRouter>
+            <Toaster position="top-center" />
+          </TooltipProvider>
         </I18nProvider>
       </ThemeProvider>
     </ConvexAuthProvider>

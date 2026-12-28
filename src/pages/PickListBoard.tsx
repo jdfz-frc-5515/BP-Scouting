@@ -73,6 +73,7 @@ type TeamInfo = {
   avgPts: number | null;
   epaTotal: number | null;
   avgDriver: number | null;
+  climbRate: number | null;
 };
 
 function fmtMetric(v: number | null | undefined): string {
@@ -126,7 +127,8 @@ function TeamCard({
       </p>
       <p className="mt-1 text-[13px] text-muted-foreground tabular-nums">
         pts {fmtMetric(info?.avgPts)} · epa {fmtMetric(info?.epaTotal)} · drv{" "}
-        {fmtMetric(info?.avgDriver)}
+        {fmtMetric(info?.avgDriver)} · clm{" "}
+        {info?.climbRate != null ? `${Math.round(info.climbRate * 100)}%` : "-"}
       </p>
     </div>
   );
@@ -241,6 +243,7 @@ export function PickListBoard() {
         avgPts: t.stats.totalPts?.avg ?? null,
         epaTotal: t.epaTotal ?? null,
         avgDriver: t.stats.avgDriverRating,
+        climbRate: t.stats.climbSuccessRate,
       });
     }
     return map;

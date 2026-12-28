@@ -43,6 +43,7 @@ export type CsvMatchReportRow = {
   tags: string[];
   autoNotes: string;
   teleopNotes: string;
+  endgameNotes?: string;
   updatedAt: number;
 };
 
@@ -200,6 +201,7 @@ export function buildMatchReportsCsv(
     "Tags",
     "Auto Notes",
     "Teleop Notes",
+    "Endgame Notes",
     "Updated At",
   ];
 
@@ -225,6 +227,7 @@ export function buildMatchReportsCsv(
       r.tags.join("; "),
       r.autoNotes,
       r.teleopNotes,
+      r.endgameNotes ?? "",
       isoTime(r.updatedAt),
     ];
   });

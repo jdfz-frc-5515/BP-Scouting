@@ -10,7 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { api } from "../../convex/_generated/api";
 import { TeamDetailDialog } from "@/components/teams/TeamDetailDialog";
@@ -95,6 +95,7 @@ function TierCell({ tier }: { tier: string }) {
 export function Teams() {
   const { tr } = useI18n();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const convex = useConvex();
   const event = useActiveEvent();
   const teams = useQuery(
@@ -106,8 +107,22 @@ export function Teams() {
   const [sortKey, setSortKey] = useState<SortKey>("number");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const [selected, setSelected] = useState<number[]>([]);
-  const [openTeam, setOpenTeam] = useState<number | null>(null);
   const [exporting, setExporting] = useState<ExportKind | null>(null);
+
+  const teamParam = searchParams.get("team");
+  const openTeam =
+    teamParam && /^\d+$/.test(teamParam) ? Number(teamParam) : null;
+  const setOpenTeam = (teamNumber: number | null) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (teamNumber === null) next.delete("team");
+        else next.set("team", String(teamNumber));
+        return next;
+      },
+      { replace: true },
+    );
+  };
 
   const sortOptions: { key: SortKey; label: string }[] = [
     { key: "number", label: tr("Team #", "队号") },

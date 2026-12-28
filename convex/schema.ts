@@ -143,6 +143,7 @@ export default defineSchema({
     tags: v.array(v.string()),
     autoNotes: v.string(),
     teleopNotes: v.string(),
+    endgameNotes: v.optional(v.string()),
     updatedAt: v.number(),
   })
     .index("by_eventId_and_matchKey", ["eventId", "matchKey"])

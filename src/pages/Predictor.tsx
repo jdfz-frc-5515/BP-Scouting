@@ -1,5 +1,11 @@
 import { useQuery } from "convex/react";
-import { ArrowLeftRight, CheckCircle2, RotateCcw, XCircle } from "lucide-react";
+import {
+  ArrowLeftRight,
+  CheckCircle2,
+  Info,
+  RotateCcw,
+  XCircle,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { api } from "../../convex/_generated/api";
@@ -20,6 +26,11 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { formatMatchLabel, TEAM_NUMBER } from "@/config/gameConfig";
 import { useI18n } from "@/lib/i18n";
 import { useActiveEvent } from "@/lib/useActiveEvent";
@@ -882,12 +893,36 @@ export function Predictor() {
               </h2>
               <div className="space-y-4 border-b border-border py-5">
                 <div className="flex items-baseline justify-between gap-2">
-                  <Label
-                    htmlFor="prior-k-slider"
-                    className="text-[15px] font-medium text-foreground"
-                  >
-                    {tr("EPA prior weight", "EPA 先验权重")}
-                  </Label>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Label
+                      htmlFor="prior-k-slider"
+                      className="text-[15px] font-medium text-foreground"
+                    >
+                      {tr("EPA prior weight", "EPA 先验权重")}
+                    </Label>
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <button
+                            type="button"
+                            aria-label={tr(
+                              "About prior k",
+                              "关于先验系数 k",
+                            )}
+                            className="inline-flex size-5 items-center justify-center rounded-full text-muted-foreground transition-[color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-foreground"
+                          />
+                        }
+                      >
+                        <Info className="size-4" />
+                      </TooltipTrigger>
+                      <TooltipContent className="text-[13px]">
+                        {tr(
+                          "At n matches, scouts get weight n/(n+k) and Statbotics EPA gets k/(n+k). Lower k trusts 5515 scouts faster.",
+                          "打满 n 场后，侦察权重为 n/(n+k)，EPA 权重为 k/(n+k)。调低 k 会更早信任 5515 侦察数据。",
+                        )}
+                      </TooltipContent>
+                    </Tooltip>
+                  </span>
                   <span className="font-display text-[1.5rem] leading-none font-bold text-primary tabular-nums">
                     k = {priorK.toFixed(1)}
                   </span>
